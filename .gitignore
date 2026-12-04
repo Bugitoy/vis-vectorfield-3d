@@ -15,8 +15,9 @@ env/
 .pytest_cache/
 .mypy_cache/
 
-# Large datasets, embeddings, weights, and 3D assets
-data/
+# Large datasets, embeddings, weights, 3D assets, and rendered paper-figure sheets
+/data/
+results/figures/
 *.tar.gz
 *.zip
 *.npy
