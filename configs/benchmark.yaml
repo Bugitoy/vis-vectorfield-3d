@@ -1,0 +1,58 @@
+# Benchmark & Pipeline Configuration (Pass 1 -> Pass 2)
+
+project:
+  name: vis-vectorfield-3d
+  seed: 42
+
+paths:
+  vis30k_dir: data/vis30k
+  embeddings_dir: data/embeddings
+  synthetic_gt_dir: data/synthetic_gt
+  real_figures_dir: data/real_vector_fields
+  reconstructions_dir: data/reconstructions
+  results_dir: results
+  figures_dir: results/figures
+
+similarity:
+  # Pass 1 lean 2-model stack
+  models:
+    dinov2: facebook/dinov2-large
+    siglip2: google/siglip2-so400m-patch16-naflex
+  batch_size: 32
+  dtype: float16
+  default_top_k: 5
+  default_hybrid_alpha: 0.5
+
+benchmark:
+  render_size: [768, 768]
+  align_render_size: [224, 224]
+  canonical_views:
+    - name: front_0
+      azimuth: 0.0
+      elevation: 0.0
+    - name: angle_45
+      azimuth: 45.0
+      elevation: 15.0
+    - name: side_90
+      azimuth: 90.0
+      elevation: 0.0
+    - name: back_180
+      azimuth: 180.0
+      elevation: 0.0
+    - name: top
+      azimuth: 0.0
+      elevation: 80.0
+
+evaluation:
+  voxel_align_resolution: 32
+  voxel_align_dilation_cells: 1
+  alignment_tie_tolerance: 0.02          # real-figure silhouette fallback
+  synthetic_alignment_tie_tolerance: 0.05  # voxel-IoU near-ties -> front registration decides (reliefs: the reverse)
+  voxel_metric_resolution: 64
+  # Off-grid refinement angles, applied about each world axis (x pitch, y yaw, z roll)
+  fine_sweep_degrees: [-45, -30, -15, 15, 30, 45]
+  models:
+    - tripo
+    - meshy
+    - trellis2
+    - hunyuan3d
