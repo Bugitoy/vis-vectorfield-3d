@@ -1,0 +1,42 @@
+# Existing local reference / scratch files
+*.pdf
+PLAN.md
+examples/
+/out.png
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+
+# Large datasets, embeddings, weights, and 3D assets
+data/
+*.tar.gz
+*.zip
+*.npy
+*.npz
+*.pt
+*.pth
+*.safetensors
+*.onnx
+*.glb
+*.gltf
+*.obj
+*.ply
+*.stl
+
+# Environment & secrets
+.env
+.env.*
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
