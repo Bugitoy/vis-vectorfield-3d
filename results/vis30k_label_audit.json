@@ -1,0 +1,72 @@
+{
+  "source_csv": "https://raw.githubusercontent.com/VisImageNavigator/VisImageNavigator.github.io/master/public/dataset/vispubData30_updated_20261012.csv",
+  "total_rows": 55893,
+  "year_range_all": [
+    1990,
+    2025
+  ],
+  "item_kind_counts": {
+    "figure": 35105,
+    "equation": 15105,
+    "table": 4234,
+    "algorithm": 1449
+  },
+  "figures_total": 35105,
+  "figures_with_http_url": 35093,
+  "figures_by_conference": {
+    "Vis": 12276,
+    "InfoVis": 7582,
+    "VIS": 6751,
+    "VAST": 5174,
+    "SciVis": 3322
+  },
+  "typology_coverage_on_figures": {
+    "with_encoding_label": 8700,
+    "with_dim_label": 6828,
+    "with_both_enc_and_dim": 6801,
+    "labeled_fraction_of_figures": 0.2478,
+    "labeled_year_range": [
+      1990,
+      2024
+    ],
+    "labeled_by_conference": {
+      "Vis": 2940,
+      "VIS": 1897,
+      "InfoVis": 1838,
+      "VAST": 1175,
+      "SciVis": 850
+    }
+  },
+  "encoding_type_counts": {
+    "schematic": 2380,
+    "surface-volume": 1574,
+    "line": 1490,
+    "gui": 1363,
+    "bar": 942,
+    "point": 839,
+    "node-link": 648,
+    "color": 630,
+    "area": 560,
+    "grid": 429,
+    "others": 361,
+    "glyph": 217,
+    "text": 62
+  },
+  "dim_type_counts": {
+    "2d": 4925,
+    "3d": 2131,
+    "othersdim": 115
+  },
+  "figures_3d_total": 2131,
+  "figures_3d_by_conference": {
+    "Vis": 1520,
+    "SciVis": 386,
+    "InfoVis": 178,
+    "VAST": 47
+  },
+  "flow_vector_field_paper_figures": {
+    "total_matching_figures": 1788,
+    "labeled_matching_figures": 489,
+    "labeled_3d_matching_figures": 180
+  }
+}
