@@ -1,0 +1,63 @@
+{
+  "_reasons": {
+    "tripo_legacy_v2/*": "Superseded v2 Tripo meshes (kept in tripo/legacy_v2/, not evaluated); overrides kept for the record.",
+    "hunyuan3d/syn_swirl_vortex": "Dec 8: flagged (front gap 0.21). The mesh is narrower than GT (width/height 0.53 vs 0.72), so front registration tilts it 45 deg and voxel IoU yaws it 90 deg + pitches 15 deg to compensate. Its raw frame is upright and faces the input view (checked visually), so the raw frame is used.",
+    "hunyuan3d_s43/syn_swirl_vortex": "Dec 8: Hunyuan3D vortex seed 43 (not flagged: front gap 0.000). Same narrower-than-GT mesh as hunyuan3d/syn_swirl_vortex: the automatic pose tilts it (auto rot_xyz [30, 75, 6]). Its raw frame is upright with the outer tubes leaving top-right as in the GT (checked visually at identity), so the raw frame is used.",
+    "hunyuan3d_s44/syn_swirl_vortex": "Dec 8: Hunyuan3D vortex seed 44 (front gap 0.071, below the 0.10 flag). Same narrower-than-GT mesh as hunyuan3d/syn_swirl_vortex: the automatic pose tilts it (auto rot_xyz [0, 15, 3]). Its raw frame is upright with the outer tubes leaving top-right as in the GT (checked visually at identity), so the raw frame is used.",
+    "hunyuan3d_norembg/syn_swirl_vortex": "Dec 8: Hunyuan3D vortex check_box_rembg=False (flagged: front gap 0.175). Same narrower-than-GT mesh as hunyuan3d/syn_swirl_vortex: the automatic pose tilts it (auto rot_xyz [-90, 75, -96]). Its raw frame is upright with the outer tubes leaving top-right as in the GT (checked visually at identity), so the raw frame is used."
+  },
+  "tripo_legacy_v2/real_streamlines_vis2010": [
+    [
+      -0.258819,
+      0.0,
+      -0.965926
+    ],
+    [
+      0.0,
+      1.0,
+      0.0
+    ],
+    [
+      0.965926,
+      0.0,
+      -0.258819
+    ]
+  ],
+  "tripo_legacy_v2/real_flow_loops_vis2009": [
+    [
+      0.0,
+      0.0,
+      1.0
+    ],
+    [
+      0.0,
+      1.0,
+      -0.0
+    ],
+    [
+      -1.0,
+      0.0,
+      0.0
+    ]
+  ],
+  "hunyuan3d/syn_swirl_vortex": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "hunyuan3d_s43/syn_swirl_vortex": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "hunyuan3d_s44/syn_swirl_vortex": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "hunyuan3d_norembg/syn_swirl_vortex": [
+    0.0,
+    0.0,
+    0.0
+  ]
+}
