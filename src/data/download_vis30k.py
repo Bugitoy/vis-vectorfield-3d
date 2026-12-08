@@ -4,8 +4,8 @@ Builds a validated manifest parquet file mapping every downloaded figure to its
 local path, conference, year, paper metadata, and human-coded typology labels.
 
 Examples:
-    uv run python src/data/download_vis30k.py --sample 1000
-    uv run python src/data/download_vis30k.py --all
+    uv run python -m src.data.download_vis30k --sample 1000
+    uv run python -m src.data.download_vis30k --all
 """
 
 from __future__ import annotations

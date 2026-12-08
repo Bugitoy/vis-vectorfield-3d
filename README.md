@@ -8,7 +8,7 @@ This repository benchmarks four generators (Tripo v3, Meshy 7.5, TRELLIS.2, Huny
 2. **Viewer-task preservation.** For each reconstruction, which of the five tasks from Forsberg, Chen & Laidlaw (*Comparing 3D Vector Field Visualization Methods: A User Study*, IEEE TVCG 15(6), 2009) can still be answered, plus a separate 3D depth/occlusion check.
 3. **Similarity search.** DINOv2 and SigLIP 2 embeddings to find vector-field figures in VIS30K by image, text or both.
 
-**Status:** pilot (Pass 1) complete: three synthetic scenes and two real figures, with run-to-run spread, multi-view input, cleaned input and generator-setting experiments. Scaling to the full curated figure set is next.
+**Status:** pilot (Pass 1) complete: three synthetic scenes and two real figures, with run-to-run spread, multi-view input, cleaned input and generator-setting experiments. Pass 2 has started. The similarity search now covers all 35,093 VIS30K figures, and 20 real 3D vector-field figures have been chosen for the full benchmark ([`configs/real_figures.yaml`](configs/real_figures.yaml)).
 
 ## Pilot findings
 
@@ -23,14 +23,15 @@ This repository benchmarks four generators (Tripo v3, Meshy 7.5, TRELLIS.2, Huny
 * [`results/3d_eval_metrics.csv`](results/3d_eval_metrics.csv): per-reconstruction metrics (alignment, thickness, bloat, pieces, voxel IoU, DINOv2/SigLIP 2 similarity per view).
 * [`results/ablations/step1_3b_summary.md`](results/ablations/step1_3b_summary.md): run-to-run spread, multi-view vs. single-view, cleaned vs. raw input, generator settings.
 * [`results/figure_task_matrix.md`](results/figure_task_matrix.md): task-by-task Pass / Degraded / Broken tables, what changes the outcome, and which failure modes break which tasks. Per-cell evidence is in [`figure_task_matrix.csv`](results/figure_task_matrix.csv).
+* [`results/similarity_eval_full.md`](results/similarity_eval_full.md): how well DINOv2, SigLIP 2 and their weighted mix find figures with the same encoding, the same 2D/3D type or from a flow paper. Scores are P@5 and mAP against chance, broken down by label, 2D/3D and venue, with a sweep of the mixing weight. The 1,000-figure pilot is in [`similarity_eval_pilot.md`](results/similarity_eval_pilot.md).
 * [`results/vis30k_label_audit.json`](results/vis30k_label_audit.json): VIS30K label coverage.
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
-| `src/data/` | VIS30K label audit, image download, figure cleaning |
-| `src/similarity/` | DINOv2 / SigLIP 2 embeddings and search |
+| `src/data/` | VIS30K label audit, image download, real-figure curation, figure cleaning |
+| `src/similarity/` | DINOv2 / SigLIP 2 embeddings, search and retrieval benchmark |
 | `src/benchmark/` | Analytic vector fields, VTK ground-truth meshes and input renders |
 | `src/reconstruct/` | Generator runners (Tripo and Meshy APIs; TRELLIS.2 and Hunyuan3D via Hugging Face Spaces), mesh checks |
 | `src/eval/` | Alignment, multi-view rendering, blob/pancake metrics, evaluation, ablation summaries, gallery export |
@@ -46,7 +47,7 @@ Requires Python 3.12, [uv](https://docs.astral.sh/uv/) and an NVIDIA GPU (PyTorc
 
 ```sh
 uv sync
-uv run python src/check_env.py
+uv run python -m src.check_env
 ```
 
 The generator runners read keys from a `.env` file in the repository root: `TRIPO_API_KEY`, `MESHY_API_KEY` and `HF_TOKEN`. Tripo and Meshy runs cost credits.
@@ -55,10 +56,11 @@ The generator runners read keys from a `.env` file in the repository root: `TRIP
 
 ```sh
 # VIS30K audit, sample and similarity search
-uv run python src/data/audit_vis30k.py
-uv run python src/data/download_vis30k.py --sample 1000
+uv run python -m src.data.audit_vis30k
+uv run python -m src.data.download_vis30k --sample 1000
 uv run python -m src.similarity.extract_embeddings --manifest data/vis30k/manifest_pilot.parquet --tag pilot
 uv run python -m src.similarity.search --pilot-eval
+uv run python -m src.similarity.eval_similarity --tag pilot
 
 # Ground truth and reconstructions
 uv run python -m src.benchmark.generate_gt
@@ -75,6 +77,13 @@ uv run python -m src.tasks.task_probes --calibrate
 uv run python -m src.tasks.task_probes
 uv run python -m src.tasks.taxonomy
 uv run python -m src.eval.export_gallery
+
+# Pass 2: full VIS30K index (~23 GB), similarity benchmark, real-figure curation
+uv run python -m src.data.download_vis30k --all
+uv run python -m src.similarity.extract_embeddings --manifest data/vis30k/manifest_full.parquet --tag full
+uv run python -m src.similarity.eval_similarity --tag full --include-same-paper
+uv run python -m src.data.curate_real_figures rank --tag full
+uv run python -m src.data.curate_real_figures export --tag full
 ```
 
 Each runner's docstring lists its options for seeds, multi-view input and output folders used by the Step 1.3b experiments.
