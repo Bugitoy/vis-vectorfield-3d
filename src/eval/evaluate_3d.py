@@ -15,7 +15,12 @@ Includes:
     distance to the override logged as `auto_vs_override_deg`
 
 Usage:
-    uv run python -m src.eval.evaluate_3d
+    uv run python -m src.eval.evaluate_3d                         # Pass 1 pilot -> results/3d_eval_metrics.csv
+    uv run python -m src.eval.evaluate_3d --set full              # Pass 2 benchmark -> results/3d_eval_full.csv
+    uv run python -m src.eval.evaluate_3d --set full --cases ID   # re-score one case, keep the other rows
+
+Cases with no reconstruction from any model are skipped. A --cases run replaces only its own
+(case, model) rows in the output CSV and its own entries in the GT calibration JSON.
 """
 
 from __future__ import annotations
@@ -50,7 +55,7 @@ from src.eval.multiview_render import (
     align_real_figure_mesh,
     align_synthetic_mesh,
 )
-from src.reconstruct.pilot_cases import PILOT_FIVE, PilotCase
+from src.reconstruct.pilot_cases import PILOT_FIVE, PilotCase, benchmark_cases
 from src.similarity.extract_embeddings import to_tensor_features
 
 
@@ -317,7 +322,16 @@ def _parse_args() -> argparse.Namespace:
         help="LABEL=DIR pairs, each DIR holding <case_id>.glb (default: every config model under "
         "paths.reconstructions_dir). LABEL names the row and the override key '<LABEL>/<case_id>'.",
     )
-    ap.add_argument("--cases", type=str, default=None, help="Only these case_ids (comma-separated).")
+    ap.add_argument(
+        "--set",
+        choices=["pilot", "full"],
+        default="pilot",
+        help="pilot = the 5 Pass 1 cases -> 3d_eval_metrics.csv; full = the Pass 2 benchmark (12 synthetic + "
+        "20 real) -> 3d_eval_full.csv (default: %(default)s).",
+    )
+    ap.add_argument(
+        "--cases", type=str, default=None, help="Only these case_ids of --set (comma-separated); other rows are kept."
+    )
     ap.add_argument("--input-dir", type=Path, default=None, help="Real figures: align to <dir>/<case_id>.png (e.g. cleaned).")
     ap.add_argument("--tag", type=str, default=None, help="Write results/ablations/3d_eval_<tag>.csv and figures/ablations/<tag>/.")
     ap.add_argument("--skip-selftests", action="store_true", help="Skip the rotated-GT self-tests (aligner unchanged).")
@@ -354,8 +368,17 @@ def main() -> None:
         figures_dir = figures_dir / "ablations" / args.tag
         results_dir = results_dir / "ablations"
     results_dir.mkdir(parents=True, exist_ok=True)
-    wanted = None if args.cases is None else {c.strip() for c in args.cases.split(",")}
-    cases = [c for c in PILOT_FIVE if wanted is None or c.case_id in wanted]
+    wanted = None if args.cases is None else {c.strip() for c in args.cases.split(",") if c.strip()}
+    pool = PILOT_FIVE if args.set == "pilot" else benchmark_cases()
+    cases = [c for c in pool if wanted is None or c.case_id in wanted]
+    if wanted is not None and len(cases) != len(wanted):
+        hint = " (not a pilot case: add --set full)" if args.set == "pilot" else ""
+        raise SystemExit(f"Unknown case_id(s): {sorted(wanted - {c.case_id for c in pool})}{hint}")
+    unscored = [c.case_id for c in cases if not any((d / f"{c.case_id}.glb").exists() for d in runs.values())]
+    if unscored:
+        print(f"No reconstruction yet, skipping {len(unscored)} case(s): {', '.join(unscored)}")
+    cases = [c for c in cases if c.case_id not in unscored]
+    case_order = {c.case_id: i for i, c in enumerate(pool)}
 
     # 0. Verify closed-shape voxel fill matches true analytical volume
     sphere_check = verify_voxel_fill_accuracy(voxel_res=vox_metric_res)
@@ -649,11 +672,29 @@ def main() -> None:
         if case.kind == "synthetic" and len(component_rows) > 1:
             save_multiview_sheet(case, comp_views, component_rows, figures_dir / f"components_{case.case_id}.png")
 
-    if not args.tag and not args.skip_selftests and args.cases is None:
-        (results_dir / "gt_voxel_calibration.json").write_text(json.dumps(gt_calibration, indent=2), encoding="utf-8")
+    if not args.tag and not args.skip_selftests and gt_calibration:
+        cal_path = results_dir / ("gt_voxel_calibration_full.json" if args.set == "full" else "gt_voxel_calibration.json")
+        if args.cases is not None and cal_path.exists():
+            done = {e["case_id"] for e in gt_calibration}
+            kept = [e for e in json.loads(cal_path.read_text(encoding="utf-8")) if e["case_id"] not in done]
+            gt_calibration = sorted(kept + gt_calibration, key=lambda e: case_order.get(e["case_id"], len(case_order)))
+        cal_path.write_text(json.dumps(gt_calibration, indent=2), encoding="utf-8")
     if metric_rows:
         df = pd.DataFrame(metric_rows)
-        out_csv = results_dir / (f"3d_eval_{args.tag}.csv" if args.tag else "3d_eval_metrics.csv")
+        stem = f"3d_eval_{args.tag}" if args.tag else ("3d_eval_full" if args.set == "full" else "3d_eval_metrics")
+        out_csv = results_dir / f"{stem}.csv"
+        if args.cases is not None and out_csv.exists():
+            # A --cases run replaces only the (case, model) rows it scored
+            old = pd.read_csv(out_csv)
+            done = set(zip(df["case_id"], df["model"]))
+            old = old[[(c, m) not in done for c, m in zip(old["case_id"], old["model"])]]
+            df = pd.concat([old, df], ignore_index=True)
+            model_order = {m: i for i, m in enumerate(models)}
+            df = df.sort_values(
+                by=["case_id", "model"],
+                key=lambda s: s.map(case_order if s.name == "case_id" else model_order).fillna(len(case_order)),
+                kind="stable",
+            ).reset_index(drop=True)
         df.to_csv(out_csv, index=False)
         print(f"\nSaved {len(df)} evaluated reconstructions -> {out_csv}")
 
