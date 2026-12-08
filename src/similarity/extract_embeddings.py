@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -39,8 +40,25 @@ def to_tensor_features(out: object) -> torch.Tensor:
 
 
 def load_rgb(path: str) -> Image.Image:
-    with Image.open(path) as im:
-        return im.convert("RGB")
+    try:
+        with Image.open(path) as im:
+            return im.convert("RGB")
+    except Exception as exc:  # name the file: a bare PIL error deep in a 35k-image run says nothing
+        raise RuntimeError(f"cannot read {path}: {exc}") from exc
+
+
+def iter_batches(paths: list[str], batch_size: int, workers: int = 8):
+    """Yield decoded image batches, decoding the next batch on worker threads while the GPU runs this one."""
+    starts = range(0, len(paths), batch_size)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        pending = None
+        for start in starts:
+            nxt = pool.map(load_rgb, paths[start : start + batch_size])
+            if pending is not None:
+                yield list(pending)
+            pending = nxt
+        if pending is not None:
+            yield list(pending)
 
 
 @torch.inference_mode()
@@ -57,8 +75,8 @@ def extract_dinov2(
 
     chunks: list[np.ndarray] = []
     t0 = time.perf_counter()
-    for start in tqdm(range(0, len(image_paths), batch_size), desc="DINOv2 embed"):
-        batch_imgs = [load_rgb(p) for p in image_paths[start : start + batch_size]]
+    n_batches = (len(image_paths) + batch_size - 1) // batch_size
+    for batch_imgs in tqdm(iter_batches(image_paths, batch_size), total=n_batches, desc="DINOv2 embed"):
         inputs = processor(images=batch_imgs, return_tensors="pt")
         inputs = {k: v.to(device=device, dtype=dtype if v.is_floating_point() else None) for k, v in inputs.items()}
         outputs = model(**inputs)
@@ -91,8 +109,8 @@ def extract_siglip2(
 
     chunks: list[np.ndarray] = []
     t0 = time.perf_counter()
-    for start in tqdm(range(0, len(image_paths), batch_size), desc="SigLIP2 embed"):
-        batch_imgs = [load_rgb(p) for p in image_paths[start : start + batch_size]]
+    n_batches = (len(image_paths) + batch_size - 1) // batch_size
+    for batch_imgs in tqdm(iter_batches(image_paths, batch_size), total=n_batches, desc="SigLIP2 embed"):
         inputs = processor(images=batch_imgs, return_tensors="pt")
         inputs = {k: v.to(device=device, dtype=dtype if v.is_floating_point() else None) for k, v in inputs.items()}
         raw = model.get_image_features(**inputs)
