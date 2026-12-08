@@ -1,0 +1,123 @@
+# Real 3D vector-field figures for the Pass 2 benchmark (Step 2.1), chosen from VIS30K.
+#
+# Candidates: `python -m src.data.curate_real_figures rank --tag full` (top 200 by SigLIP 2 text score
+# against 3D vector-field prompts + every figure labeled 3D from a flow/vector-field paper; 367 in all),
+# reviewed visually on its contact sheets. Export: `python -m src.data.curate_real_figures export`.
+#
+# Rules used:
+#   * one 3D vector-field scene per figure (multi-panel figures only if one panel can be cropped out);
+#   * no diagrams, 2D-only flow, LIC-only surfaces, volume renderings without integral curves or glyphs,
+#     or tensor fields / tractography (not vector fields);
+#   * at most one figure per paper;
+#   * a spread of encodings (lines, tubes, glyphs, surfaces/ribbons, critical points), clutter (none,
+#     bounding box, axes, colour bar, context geometry, GUI) and years (1994-2023).
+#
+# Fields: case_id (file name), image_id (VIS30K), encoding, clutter, crop ([left, top, right, bottom]
+# as fractions of the image, or omitted), reason. The first five were picked in Step 1.1; the first
+# two are the pilot's real inputs and their files are never rewritten.
+
+figures:
+  # --- Step 1.1 picks (kept) ---
+  - case_id: real_streamlines_vis2010
+    image_id: I26217Y2010
+    encoding: streamlines
+    clutter: bounding-box outline
+    reason: Pilot real input. Dense coloured streamlines; generators built its box outline into geometry.
+  - case_id: real_flow_loops_vis2009
+    image_id: I23613Y2009
+    encoding: streamlines (loops)
+    clutter: wall panels and floor
+    reason: Pilot real input. Looping pathlines around an obstacle; its walls became a cube for TRELLIS.2.
+  - case_id: real_vortex_tube_vis2005
+    image_id: I17104Y2005
+    encoding: surface (vortex tube) + LIC plane
+    clutter: LIC slice planes, colour bar
+    reason: A single vortex tube crossing textured slice planes; tests a surface encoding with planar context.
+  - case_id: real_glyph_wake_vis1995
+    image_id: I3642Y1995
+    encoding: arrow glyphs (dense hedgehog)
+    clutter: bounding box, photographed print
+    reason: Dense small glyphs over a wake in a box; the real counterpart of the synthetic arrow scene.
+  - case_id: real_vortex_streamlines_vis2023
+    image_id: I46487Y2023
+    encoding: streamlines
+    clutter: magnifier insets
+    reason: Recent (2023) thin streamlines on white with inset circles; light clutter of a modern figure.
+
+  # --- Step 2.1 additions ---
+  - case_id: real_illuminated_lines_vis2005
+    image_id: I16134Y2005
+    encoding: streamlines (illuminated, dense)
+    clutter: none (black background)
+    reason: Thousands of thin shaded lines; the hardest case for fusing.
+  - case_id: real_ao_lines_scivis2020
+    image_id: I43752Y2020
+    encoding: streamlines (ambient occlusion)
+    clutter: none
+    reason: Modern line rendering where depth is shown by ambient occlusion rather than colour.
+  - case_id: real_weather_pathlines_scivis2016
+    image_id: I37462Y2016
+    encoding: pathlines
+    clutter: axes box, ground shadow
+    reason: Tangled coloured trajectories inside a labeled axes box; tests axis/box clutter around lines.
+  - case_id: real_car_streamlines_vis2010
+    image_id: I26145Y2010
+    encoding: streamlines around an object
+    clutter: context geometry (car body)
+    reason: Flow around a solid object; tests whether generators separate the object from the flow. Small (862x271).
+  - case_id: real_streamballs_vis1994
+    image_id: I2941Y1994
+    encoding: streamtubes (streamballs)
+    clutter: colour bar, photographed print
+    reason: Thick spiralling tubes from a 1994 print, with a colour bar.
+  - case_id: real_iconic_tubes_vis1995
+    image_id: I3691Y1995
+    encoding: streamtubes
+    clutter: bounding box, colour bar, checkerboard floor
+    reason: A few tubes with three kinds of clutter at once.
+  - case_id: real_cooling_jacket_tubes_vis2005
+    image_id: I17428Y2005
+    encoding: streamtubes in machine geometry
+    clutter: context geometry, colour bar
+    reason: Engineering CFD figure; tubes routed through a cooling jacket.
+  - case_id: real_vortex_tubes_box_scivis2015
+    image_id: I35600Y2015
+    encoding: streamtubes (helical) + LIC slice
+    clutter: axes box with coloured axes, LIC plane
+    crop: [0.0, 0.0, 0.612, 1.0]
+    reason: Helical tubes like the synthetic vortex, inside an axes box; left panel only (the right panels are top views).
+  - case_id: real_arrow_glyphs_scivis2014
+    image_id: I33990Y2014
+    encoding: arrow glyphs (coloured by magnitude)
+    clutter: none (white background)
+    reason: Clean 3D arrow field around a source; closest real analogue of the synthetic dipole.
+  - case_id: real_arrows_plane_vis2002
+    image_id: I12278Y2002
+    encoding: arrow glyphs over a plane
+    clutter: bounding box, coloured plane
+    reason: Vertical 3D arrows standing on a plane in a box; tests glyphs plus a large flat context surface.
+  - case_id: real_arrows_box_vis1996
+    image_id: I4418Y1996
+    encoding: arrow glyphs
+    clutter: bounding box, grey background
+    reason: Many small coloured 3D arrows filling a box.
+  - case_id: real_stream_surface_scivis2014
+    image_id: I33748Y2014
+    encoding: stream surface (spiral)
+    clutter: axes box with coloured axes, cast shadow
+    reason: A single smooth stream surface; the only surface-only encoding.
+  - case_id: real_streak_ribbons_vis2010
+    image_id: I25405Y2010
+    encoding: stream ribbons (streak surfaces)
+    clutter: none
+    reason: Twisted red/blue ribbons; tests thin surfaces with two sides. Small (568x212).
+  - case_id: real_saddle_connectors_vis2003
+    image_id: I13227Y2003
+    encoding: streamtubes + critical points (saddle connectors)
+    clutter: cylinder geometry, slice plane
+    reason: Shows critical points and connecting separatrices, needed for the critical-point tasks.
+  - case_id: real_turbine_cascade_scivis2019
+    image_id: I42226Y2019
+    encoding: streamlines over surfaces
+    clutter: 3D axes with ticks, two colour bars
+    reason: Heaviest clutter in the set; tests how axes and colour bars are rebuilt.
