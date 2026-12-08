@@ -1,0 +1,133 @@
+tag,encoder,alpha,relevance,same_paper,group_kind,group,n_queries,p_at_5,r_at_10,map,chance
+pilot,siglip2,0.0,encoding,excluded,all,all,949,0.5812,0.0266,0.3957,0.2576
+pilot,siglip2,0.0,dim,excluded,all,all,820,0.7646,0.0171,0.6416,0.5414
+pilot,siglip2,0.0,flow,excluded,all,all,266,0.5436,0.0203,0.4195,0.2611
+pilot,siglip2,0.0,encoding,excluded,dim,2D queries,290,0.5014,0.0337,0.2873,0.1788
+pilot,siglip2,0.0,dim,excluded,dim,2D queries,290,0.5634,0.0183,0.3861,0.3527
+pilot,siglip2,0.0,encoding,excluded,dim,3D queries,530,0.6713,0.0229,0.4847,0.3162
+pilot,siglip2,0.0,dim,excluded,dim,3D queries,530,0.8747,0.0165,0.7814,0.6447
+pilot,siglip2,0.0,encoding,excluded,venue,InfoVis,144,0.4653,0.0348,0.2801,0.1727
+pilot,siglip2,0.0,encoding,excluded,venue,SciVis,145,0.6579,0.0243,0.4678,0.3074
+pilot,siglip2,0.0,encoding,excluded,venue,VAST,79,0.5114,0.0348,0.284,0.1789
+pilot,siglip2,0.0,encoding,excluded,venue,VIS,129,0.3907,0.0262,0.2738,0.1941
+pilot,siglip2,0.0,encoding,excluded,venue,Vis,452,0.6602,0.0235,0.4637,0.3006
+pilot,siglip2,0.0,label:area,excluded,label,area,42,0.1095,0.0169,0.0681,0.0432
+pilot,siglip2,0.0,label:bar,excluded,label,bar,66,0.303,0.0427,0.1552,0.0684
+pilot,siglip2,0.0,label:color,excluded,label,color,122,0.4262,0.0326,0.2937,0.1264
+pilot,siglip2,0.0,label:glyph,excluded,label,glyph,55,0.16,0.0287,0.1226,0.0554
+pilot,siglip2,0.0,label:grid,excluded,label,grid,36,0.1722,0.0422,0.104,0.0369
+pilot,siglip2,0.0,label:gui,excluded,label,gui,91,0.3363,0.0341,0.1596,0.0948
+pilot,siglip2,0.0,label:line,excluded,label,line,193,0.4187,0.0217,0.3188,0.2018
+pilot,siglip2,0.0,label:node-link,excluded,label,node-link,84,0.3,0.0309,0.1673,0.0873
+pilot,siglip2,0.0,label:others,excluded,label,others,45,0.0444,0.0091,0.0468,0.0462
+pilot,siglip2,0.0,label:point,excluded,label,point,84,0.3881,0.0444,0.2001,0.0872
+pilot,siglip2,0.0,label:schematic,excluded,label,schematic,228,0.5456,0.0227,0.3112,0.2391
+pilot,siglip2,0.0,label:surface-volume,excluded,label,surface-volume,337,0.6997,0.0203,0.5512,0.3532
+pilot,siglip2,0.0,label:text,excluded,label,text,5,0.04,0.1667,0.0369,0.0038
+pilot,hybrid_0.1,0.1,encoding,excluded,all,all,949,0.6002,0.0287,0.4115,0.2576
+pilot,hybrid_0.1,0.1,dim,excluded,all,all,820,0.7905,0.0182,0.6608,0.5414
+pilot,hybrid_0.1,0.1,flow,excluded,all,all,266,0.5353,0.0201,0.4144,0.2611
+pilot,hybrid_0.2,0.2,encoding,excluded,all,all,949,0.6089,0.0293,0.4205,0.2576
+pilot,hybrid_0.2,0.2,dim,excluded,all,all,820,0.8015,0.0187,0.6763,0.5414
+pilot,hybrid_0.2,0.2,flow,excluded,all,all,266,0.5346,0.0195,0.407,0.2611
+pilot,hybrid_0.3,0.3,encoding,excluded,all,all,949,0.6179,0.0289,0.4241,0.2576
+pilot,hybrid_0.3,0.3,dim,excluded,all,all,820,0.8102,0.0189,0.6869,0.5414
+pilot,hybrid_0.3,0.3,flow,excluded,all,all,266,0.5075,0.019,0.399,0.2611
+pilot,hybrid_0.4,0.4,encoding,excluded,all,all,949,0.6095,0.0285,0.4238,0.2576
+pilot,hybrid_0.4,0.4,dim,excluded,all,all,820,0.8117,0.0189,0.6934,0.5414
+pilot,hybrid_0.4,0.4,flow,excluded,all,all,266,0.4865,0.0186,0.3906,0.2611
+pilot,hybrid_0.5,0.5,encoding,excluded,all,all,949,0.6008,0.028,0.4214,0.2576
+pilot,hybrid_0.5,0.5,dim,excluded,all,all,820,0.8107,0.019,0.6968,0.5414
+pilot,hybrid_0.5,0.5,flow,excluded,all,all,266,0.4797,0.0179,0.3822,0.2611
+pilot,hybrid_0.5,0.5,encoding,excluded,dim,2D queries,290,0.5228,0.035,0.3335,0.1788
+pilot,hybrid_0.5,0.5,dim,excluded,dim,2D queries,290,0.7234,0.0241,0.5635,0.3527
+pilot,hybrid_0.5,0.5,encoding,excluded,dim,3D queries,530,0.6777,0.0242,0.4942,0.3162
+pilot,hybrid_0.5,0.5,dim,excluded,dim,3D queries,530,0.8585,0.0162,0.7697,0.6447
+pilot,hybrid_0.5,0.5,encoding,excluded,venue,InfoVis,144,0.4597,0.0335,0.2976,0.1727
+pilot,hybrid_0.5,0.5,encoding,excluded,venue,SciVis,145,0.6841,0.0265,0.4813,0.3074
+pilot,hybrid_0.5,0.5,encoding,excluded,venue,VAST,79,0.5291,0.0374,0.3318,0.1789
+pilot,hybrid_0.5,0.5,encoding,excluded,venue,VIS,129,0.4605,0.0276,0.3199,0.1941
+pilot,hybrid_0.5,0.5,encoding,excluded,venue,Vis,452,0.6717,0.0251,0.4862,0.3006
+pilot,hybrid_0.5,0.5,label:area,excluded,label,area,42,0.1571,0.0314,0.093,0.0432
+pilot,hybrid_0.5,0.5,label:bar,excluded,label,bar,66,0.3424,0.053,0.2103,0.0684
+pilot,hybrid_0.5,0.5,label:color,excluded,label,color,122,0.2787,0.0238,0.2443,0.1264
+pilot,hybrid_0.5,0.5,label:glyph,excluded,label,glyph,55,0.1636,0.029,0.1132,0.0554
+pilot,hybrid_0.5,0.5,label:grid,excluded,label,grid,36,0.1667,0.0461,0.0986,0.0369
+pilot,hybrid_0.5,0.5,label:gui,excluded,label,gui,91,0.3451,0.0363,0.1976,0.0948
+pilot,hybrid_0.5,0.5,label:line,excluded,label,line,193,0.485,0.024,0.3134,0.2018
+pilot,hybrid_0.5,0.5,label:node-link,excluded,label,node-link,84,0.2619,0.0312,0.1545,0.0873
+pilot,hybrid_0.5,0.5,label:others,excluded,label,others,45,0.0667,0.0153,0.0483,0.0462
+pilot,hybrid_0.5,0.5,label:point,excluded,label,point,84,0.2571,0.0277,0.1637,0.0872
+pilot,hybrid_0.5,0.5,label:schematic,excluded,label,schematic,228,0.6675,0.0287,0.4477,0.2391
+pilot,hybrid_0.5,0.5,label:surface-volume,excluded,label,surface-volume,337,0.6724,0.0198,0.5343,0.3532
+pilot,hybrid_0.5,0.5,label:text,excluded,label,text,5,0.0,0.1,0.0232,0.0038
+pilot,hybrid_0.6,0.6,encoding,excluded,all,all,949,0.5975,0.0276,0.4177,0.2576
+pilot,hybrid_0.6,0.6,dim,excluded,all,all,820,0.8088,0.0191,0.6979,0.5414
+pilot,hybrid_0.6,0.6,flow,excluded,all,all,266,0.4722,0.0176,0.3737,0.2611
+pilot,hybrid_0.7,0.7,encoding,excluded,all,all,949,0.5848,0.0272,0.413,0.2576
+pilot,hybrid_0.7,0.7,dim,excluded,all,all,820,0.8078,0.0191,0.6975,0.5414
+pilot,hybrid_0.7,0.7,flow,excluded,all,all,266,0.4556,0.0171,0.3654,0.2611
+pilot,hybrid_0.8,0.8,encoding,excluded,all,all,949,0.5823,0.0266,0.4078,0.2576
+pilot,hybrid_0.8,0.8,dim,excluded,all,all,820,0.8044,0.0191,0.6959,0.5414
+pilot,hybrid_0.8,0.8,flow,excluded,all,all,266,0.4466,0.0167,0.3573,0.2611
+pilot,hybrid_0.9,0.9,encoding,excluded,all,all,949,0.5682,0.0262,0.4024,0.2576
+pilot,hybrid_0.9,0.9,dim,excluded,all,all,820,0.802,0.019,0.6935,0.5414
+pilot,hybrid_0.9,0.9,flow,excluded,all,all,266,0.4346,0.0165,0.3493,0.2611
+pilot,dinov2,1.0,encoding,excluded,all,all,949,0.5587,0.0255,0.397,0.2576
+pilot,dinov2,1.0,dim,excluded,all,all,820,0.8005,0.0191,0.6907,0.5414
+pilot,dinov2,1.0,flow,excluded,all,all,266,0.4293,0.016,0.3417,0.2611
+pilot,dinov2,1.0,encoding,excluded,dim,2D queries,290,0.4848,0.0302,0.3189,0.1788
+pilot,dinov2,1.0,dim,excluded,dim,2D queries,290,0.7524,0.0255,0.6117,0.3527
+pilot,dinov2,1.0,encoding,excluded,dim,3D queries,530,0.6321,0.0225,0.4596,0.3162
+pilot,dinov2,1.0,dim,excluded,dim,3D queries,530,0.8268,0.0155,0.7339,0.6447
+pilot,dinov2,1.0,encoding,excluded,venue,InfoVis,144,0.4056,0.0287,0.2777,0.1727
+pilot,dinov2,1.0,encoding,excluded,venue,SciVis,145,0.6303,0.0247,0.4458,0.3074
+pilot,dinov2,1.0,encoding,excluded,venue,VAST,79,0.4582,0.0319,0.3124,0.1789
+pilot,dinov2,1.0,encoding,excluded,venue,VIS,129,0.4233,0.027,0.3157,0.1941
+pilot,dinov2,1.0,encoding,excluded,venue,Vis,452,0.6407,0.0231,0.4574,0.3006
+pilot,dinov2,1.0,label:area,excluded,label,area,42,0.1333,0.0297,0.0925,0.0432
+pilot,dinov2,1.0,label:bar,excluded,label,bar,66,0.3424,0.0449,0.2029,0.0684
+pilot,dinov2,1.0,label:color,excluded,label,color,122,0.2344,0.0194,0.2013,0.1264
+pilot,dinov2,1.0,label:glyph,excluded,label,glyph,55,0.1236,0.0219,0.0958,0.0554
+pilot,dinov2,1.0,label:grid,excluded,label,grid,36,0.15,0.0366,0.0763,0.0369
+pilot,dinov2,1.0,label:gui,excluded,label,gui,91,0.2659,0.0319,0.1887,0.0948
+pilot,dinov2,1.0,label:line,excluded,label,line,193,0.4642,0.0228,0.2872,0.2018
+pilot,dinov2,1.0,label:node-link,excluded,label,node-link,84,0.2071,0.0221,0.1356,0.0873
+pilot,dinov2,1.0,label:others,excluded,label,others,45,0.0667,0.0152,0.0488,0.0462
+pilot,dinov2,1.0,label:point,excluded,label,point,84,0.2119,0.0218,0.1375,0.0872
+pilot,dinov2,1.0,label:schematic,excluded,label,schematic,228,0.657,0.0284,0.4683,0.2391
+pilot,dinov2,1.0,label:surface-volume,excluded,label,surface-volume,337,0.6119,0.018,0.4831,0.3532
+pilot,dinov2,1.0,label:text,excluded,label,text,5,0.0,0.05,0.0204,0.0038
+pilot,siglip2,0.0,encoding,included,all,all,949,0.607,0.0276,0.3991,0.2584
+pilot,siglip2,0.0,dim,included,all,all,820,0.779,0.0173,0.6435,0.5423
+pilot,siglip2,0.0,flow,included,all,all,266,0.6684,0.023,0.4371,0.2653
+pilot,hybrid_0.1,0.1,encoding,included,all,all,949,0.6259,0.0296,0.4151,0.2584
+pilot,hybrid_0.1,0.1,dim,included,all,all,820,0.8041,0.0183,0.6626,0.5423
+pilot,hybrid_0.1,0.1,flow,included,all,all,266,0.6654,0.023,0.4327,0.2653
+pilot,hybrid_0.2,0.2,encoding,included,all,all,949,0.6329,0.0303,0.4241,0.2584
+pilot,hybrid_0.2,0.2,dim,included,all,all,820,0.8178,0.0188,0.678,0.5423
+pilot,hybrid_0.2,0.2,flow,included,all,all,266,0.6541,0.0227,0.4256,0.2653
+pilot,hybrid_0.3,0.3,encoding,included,all,all,949,0.6379,0.03,0.4276,0.2584
+pilot,hybrid_0.3,0.3,dim,included,all,all,820,0.8249,0.019,0.6886,0.5423
+pilot,hybrid_0.3,0.3,flow,included,all,all,266,0.6474,0.0223,0.4175,0.2653
+pilot,hybrid_0.4,0.4,encoding,included,all,all,949,0.6335,0.0295,0.4274,0.2584
+pilot,hybrid_0.4,0.4,dim,included,all,all,820,0.8268,0.0191,0.6951,0.5423
+pilot,hybrid_0.4,0.4,flow,included,all,all,266,0.6278,0.0217,0.4089,0.2653
+pilot,hybrid_0.5,0.5,encoding,included,all,all,949,0.6255,0.0291,0.4249,0.2584
+pilot,hybrid_0.5,0.5,dim,included,all,all,820,0.8246,0.0191,0.6985,0.5423
+pilot,hybrid_0.5,0.5,flow,included,all,all,266,0.6158,0.0212,0.4001,0.2653
+pilot,hybrid_0.6,0.6,encoding,included,all,all,949,0.6221,0.0287,0.4212,0.2584
+pilot,hybrid_0.6,0.6,dim,included,all,all,820,0.8232,0.0191,0.6997,0.5423
+pilot,hybrid_0.6,0.6,flow,included,all,all,266,0.6083,0.0209,0.3914,0.2653
+pilot,hybrid_0.7,0.7,encoding,included,all,all,949,0.6097,0.0282,0.4165,0.2584
+pilot,hybrid_0.7,0.7,dim,included,all,all,820,0.822,0.0192,0.6993,0.5423
+pilot,hybrid_0.7,0.7,flow,included,all,all,266,0.5947,0.0202,0.3826,0.2653
+pilot,hybrid_0.8,0.8,encoding,included,all,all,949,0.603,0.0276,0.4112,0.2584
+pilot,hybrid_0.8,0.8,dim,included,all,all,820,0.821,0.0192,0.6977,0.5423
+pilot,hybrid_0.8,0.8,flow,included,all,all,266,0.5857,0.0199,0.3741,0.2653
+pilot,hybrid_0.9,0.9,encoding,included,all,all,949,0.5899,0.0271,0.4059,0.2584
+pilot,hybrid_0.9,0.9,dim,included,all,all,820,0.8161,0.0192,0.6953,0.5423
+pilot,hybrid_0.9,0.9,flow,included,all,all,266,0.5714,0.0198,0.3658,0.2653
+pilot,dinov2,1.0,encoding,included,all,all,949,0.5812,0.0265,0.4004,0.2584
+pilot,dinov2,1.0,dim,included,all,all,820,0.8149,0.0192,0.6924,0.5423
+pilot,dinov2,1.0,flow,included,all,all,266,0.5647,0.0194,0.3579,0.2653
