@@ -12,7 +12,10 @@ PNGs) as the default. These options redirect a run to a variant without touching
   --swap-left-right send left as 'right' and right as 'left' (Tripo and Hunyuan3D do not document
                     which side 'left' is; the mirror check in src/eval/mirror_check.py tells.
                     Tripo v3 needs it: it reads 'left' as the object's own left side)
-  --case ID[,ID]    only these pilot cases (default: all 5, or all that have the needed inputs)
+  --set pilot|full  pilot = the 5 Pass 1 cases (default); full = the Pass 2 benchmark (12 synthetic +
+                    20 real, src/reconstruct/pilot_cases.benchmark_cases)
+  --case ID[,ID]    only these cases, from either set (default: all of --set, or all that have the
+                    needed inputs)
 """
 
 from __future__ import annotations
@@ -20,13 +23,15 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from src.reconstruct.pilot_cases import PILOT_FIVE, PilotCase
+from src.reconstruct.pilot_cases import PILOT_FIVE, PilotCase, benchmark_cases
 
 VIEW_NAMES = ("front", "left", "back", "right")
 
 
 def add_variant_args(parser: argparse.ArgumentParser, default_out: Path, seed: bool = True, views: bool = False) -> None:
-    parser.add_argument("--case", type=str, default=None, help="Only these pilot case_ids (comma-separated).")
+    parser.add_argument("--set", choices=["pilot", "full"], default="pilot",
+                        help="pilot = the 5 Pass 1 cases; full = the Pass 2 benchmark (default: %(default)s).")
+    parser.add_argument("--case", type=str, default=None, help="Only these case_ids (comma-separated).")
     parser.add_argument("--overwrite", action="store_true", help="Re-generate even if the .glb already exists.")
     parser.add_argument("--out-dir", type=Path, default=default_out, help="Output folder (default: %(default)s).")
     parser.add_argument("--input-dir", type=Path, default=None, help="Use <dir>/<case_id>.png as the input image.")
@@ -45,16 +50,17 @@ def add_variant_args(parser: argparse.ArgumentParser, default_out: Path, seed: b
 
 def select_cases(args: argparse.Namespace) -> list[PilotCase]:
     wanted = None if args.case is None else {c.strip() for c in args.case.split(",") if c.strip()}
-    cases = [c for c in PILOT_FIVE if wanted is None or c.case_id in wanted]
+    pool = PILOT_FIVE if wanted is None and getattr(args, "set", "pilot") == "pilot" else benchmark_cases()
+    cases = [c for c in pool if wanted is None or c.case_id in wanted]
     if wanted is not None and len(cases) != len(wanted):
-        known = {c.case_id for c in PILOT_FIVE}
+        known = {c.case_id for c in pool}
         raise SystemExit(f"Unknown case_id(s): {sorted(wanted - known)}")
     if getattr(args, "input_dir", None) is not None:
         cases = [c for c in cases if (args.input_dir / f"{c.case_id}.png").exists() or wanted is not None]
     if getattr(args, "views_dir", None) is not None:
         cases = [c for c in cases if (args.views_dir / c.case_id / "front.png").exists() or wanted is not None]
     if not cases:
-        raise SystemExit("No pilot cases have the requested inputs.")
+        raise SystemExit("No cases have the requested inputs.")
     return cases
 
 
