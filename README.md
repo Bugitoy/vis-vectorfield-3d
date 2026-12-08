@@ -1,0 +1,227 @@
+# vis-vectorfield-3d
+
+Can image-to-3D generators turn a published 3D vector-field figure into a 3D model a viewer can still read?
+
+This repository benchmarks four generators (Tripo v3, Meshy 7.5, TRELLIS.2, Hunyuan3D-2.1) on figures of 3D vector fields. It has three parts:
+
+1. **Reconstruction benchmark.** Each generator rebuilds synthetic VTK scenes, where the true 3D geometry is known, and real figures from the [VIS30K](https://github.com/VisImageNavigator) collection of IEEE VIS paper figures. Each reconstruction is aligned to the ground truth, rendered from unseen viewpoints and scored for flattening, fusing, fragmentation and drift in appearance.
+2. **Viewer-task preservation.** For each reconstruction, which of the five tasks from Forsberg, Chen & Laidlaw (*Comparing 3D Vector Field Visualization Methods: A User Study*, IEEE TVCG 15(6), 2009) can still be answered, plus a separate 3D depth/occlusion check.
+3. **Similarity search.** DINOv2 and SigLIP 2 embeddings to find vector-field figures in VIS30K by image, text or both.
+
+**Status:** pilot (Pass 1) complete: three synthetic scenes and two real figures, with run-to-run spread, multi-view input, cleaned input and generator-setting experiments. Scaling to the full curated figure set is next.
+
+## Pilot findings
+
+* **No generator keeps a figure fully readable from a single image.** Over the applicable task cells of the single-view baseline, Tripo v3 passes 6 of 19, Hunyuan3D-2.1 3, TRELLIS.2 2 and Meshy 7.5 1. No single-view run passes the speed-comparison probe.
+* **Depth is guessed, not recovered.** Rotated views of every single-view vortex order point depths about as well as chance (≈0.55, vs 0.78 for a perfect copy posed 10° off), and Hunyuan3D-2.1 builds the vortex with its depth reversed.
+* **The failure depends on the model.** Meshy flattens arrow glyphs into a relief, even with four input views; TRELLIS.2 shatters geometry into fragments (113–215 pieces on the cleaned real figures); Hunyuan3D-2.1's background removal erases the arrows entirely (turning it off brings them back).
+* **Multi-view input helps Tripo most.** With four ground-truth views, Tripo's voxel IoU on the arrow scene doubles (0.23 → 0.46) and its unseen-view similarity rises on every scene.
+* **Figure clutter gets rebuilt as geometry.** Bounding boxes and wall panels in real figures become box shells, blank boxes or cubes; cleaning the input fixes this for Tripo, Meshy and TRELLIS.2.
+
+## Results
+
+* [`results/3d_eval_metrics.csv`](results/3d_eval_metrics.csv): per-reconstruction metrics (alignment, thickness, bloat, pieces, voxel IoU, DINOv2/SigLIP 2 similarity per view).
+* [`results/ablations/step1_3b_summary.md`](results/ablations/step1_3b_summary.md): run-to-run spread, multi-view vs. single-view, cleaned vs. raw input, generator settings.
+* [`results/figure_task_matrix.md`](results/figure_task_matrix.md): task-by-task Pass / Degraded / Broken tables, what changes the outcome, and which failure modes break which tasks. Per-cell evidence is in [`figure_task_matrix.csv`](results/figure_task_matrix.csv).
+* [`results/vis30k_label_audit.json`](results/vis30k_label_audit.json): VIS30K label coverage.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `src/data/` | VIS30K label audit, image download, figure cleaning |
+| `src/similarity/` | DINOv2 / SigLIP 2 embeddings and search |
+| `src/benchmark/` | Analytic vector fields, VTK ground-truth meshes and input renders |
+| `src/reconstruct/` | Generator runners (Tripo and Meshy APIs; TRELLIS.2 and Hunyuan3D via Hugging Face Spaces), mesh checks |
+| `src/eval/` | Alignment, multi-view rendering, blob/pancake metrics, evaluation, ablation summaries, gallery export |
+| `src/tasks/` | Calibrated speed/depth probes and the viewer-task table |
+| `configs/` | Benchmark settings, manual alignment overrides and visual task judgments, each with its reason |
+| `results/` | Tables, and the gallery images shown below |
+
+`data/` (VIS30K images, ground-truth meshes, reconstructions) is not tracked; the scripts below rebuild it.
+
+## Setup
+
+Requires Python 3.12, [uv](https://docs.astral.sh/uv/) and an NVIDIA GPU (PyTorch is installed from the CUDA 13.2 wheel index).
+
+```sh
+uv sync
+uv run python src/check_env.py
+```
+
+The generator runners read keys from a `.env` file in the repository root: `TRIPO_API_KEY`, `MESHY_API_KEY` and `HF_TOKEN`. Tripo and Meshy runs cost credits.
+
+## Reproducing the pilot
+
+```sh
+# VIS30K audit, sample and similarity search
+uv run python src/data/audit_vis30k.py
+uv run python src/data/download_vis30k.py --sample 1000
+uv run python -m src.similarity.extract_embeddings --manifest data/vis30k/manifest_pilot.parquet --tag pilot
+uv run python -m src.similarity.search --pilot-eval
+
+# Ground truth and reconstructions
+uv run python -m src.benchmark.generate_gt
+uv run python -m src.reconstruct.run_tripo
+uv run python -m src.reconstruct.run_meshy
+uv run python -m src.reconstruct.run_trellis2
+uv run python -m src.reconstruct.run_hunyuan3d
+uv run python -m src.reconstruct.verify_meshes
+
+# Evaluation, Step 1.3b summary, viewer tasks, gallery
+uv run python -m src.eval.evaluate_3d
+uv run python -m src.eval.summarize_ablations
+uv run python -m src.tasks.task_probes --calibrate
+uv run python -m src.tasks.task_probes
+uv run python -m src.tasks.taxonomy
+uv run python -m src.eval.export_gallery
+```
+
+Each runner's docstring lists its options for seeds, multi-view input and output folders used by the Step 1.3b experiments.
+
+<!-- gallery:start (generated by src/eval/export_gallery.py) -->
+
+## Gallery
+
+* **Multi-view sheets:** the top row is the ground truth; each further row is one reconstruction, aligned to the ground truth and rendered with the same camera and lights. Columns are five views: front (the input view), 45°, side, back and top; only the front was visible to a single-view generator. Row labels give surface bloat and thickness vs. the ground truth, the number of separate pieces, and DINOv2 similarity from the front to the novel views.
+* **Component sheets:** every separate piece of a mesh gets its own colour, so a mesh in one colour is a single fused piece.
+* Images are 1600 px JPEG copies; `src/eval/evaluate_3d.py` regenerates the full-resolution PNGs.
+* Sheets for the two real VIS30K figures, the cleaned-input sheets and the similarity-search grids contain figures from published IEEE papers, so they are not in this public repository. Their metrics are in the tables above.
+
+### Pilot: single-view reconstructions
+
+Seed 42 (Meshy: run 1). Rows: VTK ground truth, Tripo v3, Meshy 7.5, TRELLIS.2, Hunyuan3D-2.1.
+
+**Swirling vortex: 14 helical streamtubes around a vertical core**
+
+![Swirling vortex: 14 helical streamtubes around a vertical core](results/gallery/pilot/multiview_syn_swirl_vortex.jpg)
+
+**Swirling vortex: 14 helical streamtubes around a vertical core: separate pieces**
+
+![Swirling vortex: 14 helical streamtubes around a vertical core: separate pieces](results/gallery/pilot/components_syn_swirl_vortex.jpg)
+
+**Curved stent: 8 helical streamtubes inside 12 open stent rings**
+
+![Curved stent: 8 helical streamtubes inside 12 open stent rings](results/gallery/pilot/multiview_syn_curved_stent_flow.jpg)
+
+**Curved stent: 8 helical streamtubes inside 12 open stent rings: separate pieces**
+
+![Curved stent: 8 helical streamtubes inside 12 open stent rings: separate pieces](results/gallery/pilot/components_syn_curved_stent_flow.jpg)
+
+**Source-sink dipole: 80 arrow glyphs (162 pieces) around an orange source and a blue sink**
+
+![Source-sink dipole: 80 arrow glyphs (162 pieces) around an orange source and a blue sink](results/gallery/pilot/multiview_syn_arrow_glyphs.jpg)
+
+**Source-sink dipole: 80 arrow glyphs (162 pieces) around an orange source and a blue sink: separate pieces**
+
+![Source-sink dipole: 80 arrow glyphs (162 pieces) around an orange source and a blue sink: separate pieces](results/gallery/pilot/components_syn_arrow_glyphs.jpg)
+
+### Step 1.3b: multi-view input
+
+Tripo v3 and Meshy given four GT views (front, left, back, right) instead of one. `tripo_mv_unswapped` is the left/right convention test: Tripo reads "left" as the object's left, so its runs swap the two side views. Here side_90 and back_180 were inputs; angle_45 and top are the only unseen views.
+
+**Swirling vortex: 14 helical streamtubes around a vertical core**
+
+![Swirling vortex: 14 helical streamtubes around a vertical core](results/gallery/ablations/multiview/multiview_syn_swirl_vortex.jpg)
+
+**Swirling vortex: 14 helical streamtubes around a vertical core: separate pieces**
+
+![Swirling vortex: 14 helical streamtubes around a vertical core: separate pieces](results/gallery/ablations/multiview/components_syn_swirl_vortex.jpg)
+
+**Curved stent: 8 helical streamtubes inside 12 open stent rings**
+
+![Curved stent: 8 helical streamtubes inside 12 open stent rings](results/gallery/ablations/multiview/multiview_syn_curved_stent_flow.jpg)
+
+**Curved stent: 8 helical streamtubes inside 12 open stent rings: separate pieces**
+
+![Curved stent: 8 helical streamtubes inside 12 open stent rings: separate pieces](results/gallery/ablations/multiview/components_syn_curved_stent_flow.jpg)
+
+**Source-sink dipole: 80 arrow glyphs (162 pieces) around an orange source and a blue sink**
+
+![Source-sink dipole: 80 arrow glyphs (162 pieces) around an orange source and a blue sink](results/gallery/ablations/multiview/multiview_syn_arrow_glyphs.jpg)
+
+**Source-sink dipole: 80 arrow glyphs (162 pieces) around an orange source and a blue sink: separate pieces**
+
+![Source-sink dipole: 80 arrow glyphs (162 pieces) around an orange source and a blue sink: separate pieces](results/gallery/ablations/multiview/components_syn_arrow_glyphs.jpg)
+
+### Step 1.3b: run-to-run variation
+
+Seeds 43 and 44 for Tripo v3, TRELLIS.2 and Hunyuan3D-2.1; repeat runs 2 and 3 for Meshy (no seed parameter).
+
+**Swirling vortex: 14 helical streamtubes around a vertical core**
+
+![Swirling vortex: 14 helical streamtubes around a vertical core](results/gallery/ablations/seeds/multiview_syn_swirl_vortex.jpg)
+
+**Swirling vortex: 14 helical streamtubes around a vertical core: separate pieces**
+
+![Swirling vortex: 14 helical streamtubes around a vertical core: separate pieces](results/gallery/ablations/seeds/components_syn_swirl_vortex.jpg)
+
+**Curved stent: 8 helical streamtubes inside 12 open stent rings**
+
+![Curved stent: 8 helical streamtubes inside 12 open stent rings](results/gallery/ablations/seeds/multiview_syn_curved_stent_flow.jpg)
+
+**Curved stent: 8 helical streamtubes inside 12 open stent rings: separate pieces**
+
+![Curved stent: 8 helical streamtubes inside 12 open stent rings: separate pieces](results/gallery/ablations/seeds/components_syn_curved_stent_flow.jpg)
+
+**Source-sink dipole: 80 arrow glyphs (162 pieces) around an orange source and a blue sink**
+
+![Source-sink dipole: 80 arrow glyphs (162 pieces) around an orange source and a blue sink](results/gallery/ablations/seeds/multiview_syn_arrow_glyphs.jpg)
+
+**Source-sink dipole: 80 arrow glyphs (162 pieces) around an orange source and a blue sink: separate pieces**
+
+![Source-sink dipole: 80 arrow glyphs (162 pieces) around an orange source and a blue sink: separate pieces](results/gallery/ablations/seeds/components_syn_arrow_glyphs.jpg)
+
+### Step 1.3b: Hunyuan3D-2.1 without background removal
+
+`check_box_rembg=False`: the arrow glyphs that background removal erased come back.
+
+**Swirling vortex: 14 helical streamtubes around a vertical core**
+
+![Swirling vortex: 14 helical streamtubes around a vertical core](results/gallery/ablations/settings/multiview_syn_swirl_vortex.jpg)
+
+**Swirling vortex: 14 helical streamtubes around a vertical core: separate pieces**
+
+![Swirling vortex: 14 helical streamtubes around a vertical core: separate pieces](results/gallery/ablations/settings/components_syn_swirl_vortex.jpg)
+
+**Curved stent: 8 helical streamtubes inside 12 open stent rings**
+
+![Curved stent: 8 helical streamtubes inside 12 open stent rings](results/gallery/ablations/settings/multiview_syn_curved_stent_flow.jpg)
+
+**Curved stent: 8 helical streamtubes inside 12 open stent rings: separate pieces**
+
+![Curved stent: 8 helical streamtubes inside 12 open stent rings: separate pieces](results/gallery/ablations/settings/components_syn_curved_stent_flow.jpg)
+
+**Source-sink dipole: 80 arrow glyphs (162 pieces) around an orange source and a blue sink**
+
+![Source-sink dipole: 80 arrow glyphs (162 pieces) around an orange source and a blue sink](results/gallery/ablations/settings/multiview_syn_arrow_glyphs.jpg)
+
+**Source-sink dipole: 80 arrow glyphs (162 pieces) around an orange source and a blue sink: separate pieces**
+
+![Source-sink dipole: 80 arrow glyphs (162 pieces) around an orange source and a blue sink: separate pieces](results/gallery/ablations/settings/components_syn_arrow_glyphs.jpg)
+
+### Step 1.3b: Hunyuan3D-2mv multi-view tests (dropped)
+
+Hunyuan3D-2mv with the side views in both left/right orders. Its output was fragmented, so Hunyuan3D was left out of the multi-view comparison.
+
+**Swirling vortex: 14 helical streamtubes around a vertical core**
+
+![Swirling vortex: 14 helical streamtubes around a vertical core](results/gallery/ablations/convtest/multiview_syn_swirl_vortex.jpg)
+
+**Swirling vortex: 14 helical streamtubes around a vertical core: separate pieces**
+
+![Swirling vortex: 14 helical streamtubes around a vertical core: separate pieces](results/gallery/ablations/convtest/components_syn_swirl_vortex.jpg)
+
+### Step 1.3b: Hunyuan3D-2mv multi-view tests without background removal (dropped)
+
+Same test with background removal off; still fragmented.
+
+**Swirling vortex: 14 helical streamtubes around a vertical core**
+
+![Swirling vortex: 14 helical streamtubes around a vertical core](results/gallery/ablations/convtest_norembg/multiview_syn_swirl_vortex.jpg)
+
+**Swirling vortex: 14 helical streamtubes around a vertical core: separate pieces**
+
+![Swirling vortex: 14 helical streamtubes around a vertical core: separate pieces](results/gallery/ablations/convtest_norembg/components_syn_swirl_vortex.jpg)
+
+<!-- gallery:end -->
