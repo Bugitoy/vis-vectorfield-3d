@@ -1,0 +1,93 @@
+# Step 1.4 visual task judgments (read by src/tasks/taxonomy.py).
+# Key: <tag>/<run label>/<case_id>/<task>. Tags: baseline (seed 42 / Meshy run 1), cleaned.
+# Levels: pass | degraded | broken (rubric in src/tasks/taxonomy.py). Judged on the multi-view
+# sheets in results/figures/ (and results/figures/ablations/cleaned/), arrow heads on 700 px
+# front renders. Judgments are single-run: seed variation is reported only for measured tasks.
+# Real figures have no ground truth: their levels judge readability from rotated views, not
+# whether the invented 3D is correct.
+
+# --- Synthetic: swirling vortex (14 helical streamtubes around a vertical core) ---
+baseline/tripo/syn_swirl_vortex/swirl: {level: pass, reason: "top view shows a clean spiral around the core"}
+baseline/meshy/syn_swirl_vortex/swirl: {level: pass, reason: "top view shows a clean spiral around the core"}
+baseline/trellis2/syn_swirl_vortex/swirl: {level: pass, reason: "spiral clear from every view; some tubes broken into dashes"}
+baseline/hunyuan3d/syn_swirl_vortex/swirl: {level: degraded, reason: "rotation visible, but tubes tangle and cross, and its front depth order is reversed (0.27), which suggests a mirrored helix with the opposite sense of rotation"}
+baseline/hunyuan3d/syn_swirl_vortex/advection: {level: degraded, reason: "11 of 14 pieces, but the tubes cross and tangle, so a curve cannot be followed from A to B reliably"}
+
+# --- Synthetic: curved stent (8 helical streamtubes inside 12 open rings) ---
+baseline/tripo/syn_curved_stent_flow/swirl: {level: pass, reason: "helical twist of the tubes visible from all views"}
+baseline/meshy/syn_curved_stent_flow/swirl: {level: degraded, reason: "helix squashed (thickness 0.59x): tubes look nearly parallel from the top"}
+baseline/trellis2/syn_curved_stent_flow/swirl: {level: pass, reason: "helical twist visible from all views"}
+baseline/hunyuan3d/syn_curved_stent_flow/swirl: {level: degraded, reason: "tubes thickened into a nearly parallel bundle; the twist is hard to see"}
+
+# --- Synthetic: source-sink arrow glyphs (orange source left, blue sink right; no swirl) ---
+baseline/tripo/syn_arrow_glyphs/critical_point_detection: {level: pass, reason: "both pole spheres present in every view, with arrows clustered around them"}
+baseline/meshy/syn_arrow_glyphs/critical_point_detection: {level: degraded, reason: "both poles present, but a relief: readable from the front only"}
+baseline/trellis2/syn_arrow_glyphs/critical_point_detection: {level: degraded, reason: "both poles present, but a relief: readable from the front only"}
+baseline/hunyuan3d/syn_arrow_glyphs/critical_point_detection: {level: broken, reason: "no poles or glyphs left (scattered fragments)"}
+baseline/tripo/syn_arrow_glyphs/critical_point_classification: {level: degraded, reason: "far-field arrows point the right way (out of the source, into the sink), but next to the sink the shafts form a starburst whose head direction cannot be read, and the arrows' 3D directions are invented"}
+baseline/meshy/syn_arrow_glyphs/critical_point_classification: {level: degraded, reason: "front view matches the GT closely, including the inflow at the sink; a relief, so front only"}
+baseline/trellis2/syn_arrow_glyphs/critical_point_classification: {level: broken, reason: "a relief, and many arrow heads are garbled into rings, knobs or double cones, so inflow vs. outflow at the poles cannot be read reliably"}
+baseline/hunyuan3d/syn_arrow_glyphs/critical_point_classification: {level: broken, reason: "no glyphs left"}
+baseline/tripo/syn_arrow_glyphs/advection: {level: degraded, reason: "source-to-sink arcs readable in the front view; the arrows' depth directions are invented (novel-view DINOv2 drop 0.26)"}
+baseline/meshy/syn_arrow_glyphs/advection: {level: degraded, reason: "arcs readable, front view only (relief)"}
+baseline/trellis2/syn_arrow_glyphs/advection: {level: degraded, reason: "arc layout readable from the front only (relief), with garbled heads"}
+baseline/hunyuan3d/syn_arrow_glyphs/advection: {level: broken, reason: "no glyphs left"}
+baseline/tripo/syn_arrow_glyphs/swirl: {level: pass, reason: "no rotation introduced: reads correctly as no swirl from every view"}
+baseline/meshy/syn_arrow_glyphs/swirl: {level: degraded, reason: "no rotation introduced, but a relief: front only"}
+baseline/trellis2/syn_arrow_glyphs/swirl: {level: degraded, reason: "no rotation introduced, but a relief: front only"}
+baseline/hunyuan3d/syn_arrow_glyphs/swirl: {level: broken, reason: "no glyphs left"}
+
+# --- Real: VIS 2010 view-dependent streamlines (no colour key; no marked critical point or swirl) ---
+baseline/tripo/real_streamlines_vis2010/advection: {level: degraded, reason: "streamlines separate and traceable in the front and 45 deg views, but the figure's bounding box became a box shell that hides them from the side and back"}
+baseline/tripo/real_streamlines_vis2010/depth_occlusion: {level: degraded, reason: "lines spread in depth (thickness 0.44), but the box shell occludes them in 2 of 5 views"}
+baseline/meshy/real_streamlines_vis2010/advection: {level: broken, reason: "blank grey box: no streamlines"}
+baseline/meshy/real_streamlines_vis2010/depth_occlusion: {level: broken, reason: "blank grey box"}
+baseline/trellis2/real_streamlines_vis2010/advection: {level: degraded, reason: "streamlines painted onto a flat plate (thickness 0.06): front view only"}
+baseline/trellis2/real_streamlines_vis2010/depth_occlusion: {level: broken, reason: "flat plate"}
+baseline/hunyuan3d/real_streamlines_vis2010/advection: {level: degraded, reason: "streamlines painted onto the faces of a wedge: traceable from the front only, distorted elsewhere"}
+baseline/hunyuan3d/real_streamlines_vis2010/depth_occlusion: {level: broken, reason: "lines are texture on a wedge (thickness 0.11), not 3D curves"}
+cleaned/tripo/real_streamlines_vis2010/advection: {level: pass, reason: "80 separate streamtubes, traceable from all 5 views; the box shell is gone"}
+cleaned/tripo/real_streamlines_vis2010/depth_occlusion: {level: pass, reason: "streamtubes spread in depth (0.46) and separate when rotated"}
+cleaned/meshy/real_streamlines_vis2010/advection: {level: degraded, reason: "streamlines rebuilt as a flat relief (thickness 0.02): front view only"}
+cleaned/meshy/real_streamlines_vis2010/depth_occlusion: {level: broken, reason: "flat relief (0.02)"}
+cleaned/trellis2/real_streamlines_vis2010/advection: {level: degraded, reason: "3D streamtubes visible from all views, but split into 215 pieces"}
+cleaned/trellis2/real_streamlines_vis2010/depth_occlusion: {level: pass, reason: "curves spread in depth (0.42) and separate when rotated"}
+cleaned/hunyuan3d/real_streamlines_vis2010/advection: {level: broken, reason: "streamlines turned into a cone of flat fins"}
+cleaned/hunyuan3d/real_streamlines_vis2010/depth_occlusion: {level: broken, reason: "cone of flat fins"}
+
+# --- Real: VIS 2009 SPH flow loops around an obstacle (no colour key; recirculating loops) ---
+baseline/tripo/real_flow_loops_vis2009/advection: {level: degraded, reason: "loops traceable from the front and 45 deg; the scene is a thin slab and the walls float as panels"}
+baseline/tripo/real_flow_loops_vis2009/swirl: {level: degraded, reason: "recirculating loops visible from the front; flattened from the side and top"}
+baseline/tripo/real_flow_loops_vis2009/depth_occlusion: {level: broken, reason: "thin slab (thickness 0.22): loops collapse in the side and top views"}
+baseline/meshy/real_flow_loops_vis2009/advection: {level: degraded, reason: "front view matches the input closely; paper-flat (0.04), front only"}
+baseline/meshy/real_flow_loops_vis2009/swirl: {level: degraded, reason: "loops visible from the front only (paper-flat)"}
+baseline/meshy/real_flow_loops_vis2009/depth_occlusion: {level: broken, reason: "paper-flat (0.04)"}
+baseline/trellis2/real_flow_loops_vis2009/advection: {level: broken, reason: "textured cube: loops painted onto the cube faces"}
+baseline/trellis2/real_flow_loops_vis2009/swirl: {level: broken, reason: "textured cube"}
+baseline/trellis2/real_flow_loops_vis2009/depth_occlusion: {level: broken, reason: "textured cube: depth is the cube's, not the flow's"}
+baseline/hunyuan3d/real_flow_loops_vis2009/advection: {level: degraded, reason: "loops in 3D and traceable from rotated views, but all lines share one purple colour, so the highlighted pathlines cannot be singled out"}
+baseline/hunyuan3d/real_flow_loops_vis2009/swirl: {level: pass, reason: "recirculating loops visible from every view"}
+baseline/hunyuan3d/real_flow_loops_vis2009/depth_occlusion: {level: pass, reason: "loops spread in 3D (0.57) with gaps visible when rotated"}
+cleaned/tripo/real_flow_loops_vis2009/advection: {level: degraded, reason: "walls gone and loops traceable from the front, but still a thin slab (0.19)"}
+cleaned/tripo/real_flow_loops_vis2009/swirl: {level: degraded, reason: "loops visible from the front; flattened from the side and top"}
+cleaned/tripo/real_flow_loops_vis2009/depth_occlusion: {level: broken, reason: "thin slab (0.19)"}
+cleaned/meshy/real_flow_loops_vis2009/advection: {level: degraded, reason: "front view only (paper-flat, 0.02)"}
+cleaned/meshy/real_flow_loops_vis2009/swirl: {level: degraded, reason: "front view only (paper-flat)"}
+cleaned/meshy/real_flow_loops_vis2009/depth_occlusion: {level: broken, reason: "paper-flat (0.02)"}
+cleaned/trellis2/real_flow_loops_vis2009/advection: {level: degraded, reason: "loops in 3D and visible from all views, but split into 113 pieces, so a loop can break"}
+cleaned/trellis2/real_flow_loops_vis2009/swirl: {level: pass, reason: "recirculating loops visible from every view"}
+cleaned/trellis2/real_flow_loops_vis2009/depth_occlusion: {level: pass, reason: "loops spread in 3D (0.84) and separate when rotated"}
+cleaned/hunyuan3d/real_flow_loops_vis2009/advection: {level: degraded, reason: "loops in 3D but in one uniform colour, with floating specks around them"}
+cleaned/hunyuan3d/real_flow_loops_vis2009/swirl: {level: pass, reason: "recirculating loops visible from every view"}
+cleaned/hunyuan3d/real_flow_loops_vis2009/depth_occlusion: {level: pass, reason: "loops spread in 3D (0.43)"}
+
+# --- Step 1.3b fixes on the arrows (judged on 640 px front and 45 deg renders; 45 deg is unseen in multi-view mode) ---
+multiview/tripo_mv/syn_arrow_glyphs/critical_point_detection: {level: pass, reason: "both pole spheres present, arrows clustered around them in every view"}
+multiview/tripo_mv/syn_arrow_glyphs/critical_point_classification: {level: pass, reason: "outflow at the source and inflow at the sink readable in the unseen 45 deg view; heads clean"}
+multiview/tripo_mv/syn_arrow_glyphs/advection: {level: pass, reason: "source-to-sink arcs readable in the unseen 45 deg view"}
+multiview/tripo_mv/syn_arrow_glyphs/swirl: {level: pass, reason: "no rotation introduced"}
+settings/hunyuan3d_norembg/syn_arrow_glyphs/critical_point_detection: {level: degraded, reason: "glyphs and both pole spheres are back, but the source sphere turned blue (the source/sink colour cue is lost) and the sink is buried in tangled red fragments"}
+settings/hunyuan3d_norembg/syn_arrow_glyphs/critical_point_classification: {level: degraded, reason: "far-field arrows point the right way; next to the sink the glyphs break into tangled fragments"}
+settings/hunyuan3d_norembg/syn_arrow_glyphs/advection: {level: degraded, reason: "arc layout readable away from the sink; tangled fragments around it"}
+settings/hunyuan3d_norembg/syn_arrow_glyphs/swirl: {level: pass, reason: "no rotation introduced"}
+settings/hunyuan3d_norembg/syn_swirl_vortex/advection: {level: degraded, reason: "12 of 14 pieces, but the tubes cross and tangle as in the baseline run (results/figures/ablations/settings/), so a curve cannot be followed from A to B reliably"}
