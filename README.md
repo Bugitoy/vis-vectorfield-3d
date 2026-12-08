@@ -8,7 +8,13 @@ This repository benchmarks four generators (Tripo v3, Meshy 7.5, TRELLIS.2, Huny
 2. **Viewer-task preservation.** For each reconstruction, which of the five tasks from Forsberg, Chen & Laidlaw (*Comparing 3D Vector Field Visualization Methods: A User Study*, IEEE TVCG 15(6), 2009) can still be answered, plus a separate 3D depth/occlusion check.
 3. **Similarity search.** DINOv2 and SigLIP 2 embeddings to find vector-field figures in VIS30K by image, text or both.
 
-**Status:** pilot (Pass 1) complete: three synthetic scenes and two real figures, with run-to-run spread, multi-view input, cleaned input and generator-setting experiments. Pass 2 has started. The similarity search now covers all 35,093 VIS30K figures, and 20 real 3D vector-field figures have been chosen for the full benchmark ([`configs/real_figures.yaml`](configs/real_figures.yaml)).
+**Status:** pilot (Pass 1) complete: three synthetic scenes and two real figures, with run-to-run spread, multi-view input, cleaned input and generator-setting experiments. Pass 2 has started. The similarity search now covers all 35,093 VIS30K figures, and 20 real 3D vector-field figures have been chosen for the full benchmark ([`configs/real_figures.yaml`](configs/real_figures.yaml)). The synthetic suite has grown to 12 scenes ([`src/benchmark/vector_fields.py`](src/benchmark/vector_fields.py)):
+* three fields each drawn with two different encodings;
+* critical points;
+* thin-line scenes;
+* two copies of earlier scenes whose input images add paper-figure clutter (box, axes, colour bar, panel label).
+
+The generator runners take `--set full` to run all 32 cases.
 
 ## Pilot findings
 

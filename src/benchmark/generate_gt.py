@@ -1,20 +1,27 @@
-"""Step 1.2: Generate VTK 3D vector-field ground-truth meshes (.glb/.ply), front input PNGs, and task JSONs.
+"""Steps 1.2 / 2.2: Generate VTK 3D vector-field ground-truth meshes (.glb/.ply), front input PNGs, and task JSONs.
 
-For each pilot case in vector_fields.PILOT_CASES:
+For each case in vector_fields.SYNTHETIC_CASES:
   1. Builds the capped/closed VTK polydata with baked velocity RGBA vertex colors.
   2. Normalizes geometry to centered unit bounding sphere (radius = 1.0) so all GT meshes
      share a canonical coordinate frame before export.
   3. Exports gt.glb + gt.ply via Trimesh and IMMEDIATELY reloads gt.glb to verify
      vertex colors (velocity colormap) and closed/watertight quality survived export.
-  4. Renders the crisp front (0-deg) 2D input PNG handed to Tripo / Meshy / TRELLIS.2.
+  4. Renders the crisp front (0-deg) 2D input PNG handed to the generators. Clutter variants get the
+     same render plus a bounding-box outline, 3D axes with ticks, a speed colour bar and a panel
+     label; their ground truth is their base case's.
   5. Writes cameras.json and tasks_gt.json.
+
+A case whose gt.glb and input_front.png already exist is kept as it is (its inputs were already sent
+to the generators); pass --overwrite to rebuild it.
 
 Usage:
     uv run python -m src.benchmark.generate_gt
+    uv run python -m src.benchmark.generate_gt --cases syn_lorenz_tangle --overwrite
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 
@@ -24,7 +31,7 @@ import vtk
 import yaml
 from vtkmodules.util import numpy_support
 
-from src.benchmark.vector_fields import PILOT_CASES
+from src.benchmark.vector_fields import INPUT_CLUTTER, SYNTHETIC_CASES, _make_speed_ctf
 
 
 def vtk_polydata_to_trimesh(poly: vtk.vtkPolyData) -> trimesh.Trimesh:
@@ -84,8 +91,12 @@ def render_front_input_png(
     azimuth: float = 0.0,
     elevation: float = 0.0,
     camera_distance: float = 3.2,
+    clutter: dict | None = None,
 ) -> dict:
-    """Render clean front 2D figure on white background for Image-to-3D input."""
+    """Render clean front 2D figure on white background for Image-to-3D input.
+
+    clutter = {"label": "(a)", "speed_range": [vmin, vmax]} adds paper-figure clutter around the
+    unchanged object: box outline, 3D axes with ticks, colour bar, panel label."""
     poly = trimesh_to_vtk_polydata(mesh)
 
     normals = vtk.vtkPolyDataNormals()
@@ -133,6 +144,8 @@ def render_front_input_png(
     cam.Azimuth(azimuth)
     cam.Elevation(elevation)
     cam.OrthogonalizeViewUp()
+    if clutter:
+        _add_clutter(renderer, mesh, clutter, size)
     renderer.ResetCameraClippingRange()
 
     win = vtk.vtkRenderWindow()
@@ -160,6 +173,83 @@ def render_front_input_png(
         "camera_distance": camera_distance,
         "render_size": list(size),
     }
+
+
+def _clutter_bounds(mesh: trimesh.Trimesh) -> list[float]:
+    lo, hi = mesh.bounds
+    pad = 0.04 * (hi - lo).max()
+    return [float(v) for pair in zip(lo - pad, hi + pad) for v in pair]  # xmin, xmax, ymin, ...
+
+
+def fit_clutter_camera_distance(mesh: trimesh.Trimesh, u_max: float = 0.68, v_max: float = 0.80,
+                                view_angle: float = 35.0) -> float:
+    """Smallest front-camera distance (from 3.2 up) at which the padded box fits inside the frame, left
+    of the colour bar (which starts at u = 0.76) and below the panel label, like a paper figure."""
+    b = np.array(_clutter_bounds(mesh)).reshape(3, 2)
+    corners = np.array([[x, y, z] for x in b[0] for y in b[1] for z in b[2]])
+    t = np.tan(np.radians(view_angle / 2))
+    d = 3.2
+    while True:
+        depth = d - corners[:, 2]
+        if (np.abs(corners[:, 0] / (depth * t)).max() <= u_max
+                and np.abs(corners[:, 1] / (depth * t)).max() <= v_max):
+            return round(d, 2)
+        d += 0.05
+
+
+def _add_clutter(renderer: vtk.vtkRenderer, mesh: trimesh.Trimesh, clutter: dict, size: tuple[int, int]) -> None:
+    black = (0.1, 0.1, 0.1)
+    bounds = _clutter_bounds(mesh)
+
+    outline = vtk.vtkOutlineSource()
+    outline.SetBounds(*bounds)
+    om = vtk.vtkPolyDataMapper()
+    om.SetInputConnection(outline.GetOutputPort())
+    oa = vtk.vtkActor()
+    oa.SetMapper(om)
+    oa.GetProperty().SetColor(*black)
+    oa.GetProperty().SetLineWidth(1.5)
+    oa.GetProperty().LightingOff()
+    renderer.AddActor(oa)
+
+    axes = vtk.vtkCubeAxesActor()
+    axes.SetBounds(*bounds)
+    axes.SetCamera(renderer.GetActiveCamera())
+    axes.SetFlyModeToOuterEdges()
+    axes.SetXTitle("x")
+    axes.SetYTitle("y")
+    axes.SetZTitle("z")
+    axes.SetLabelScaling(False, 0, 0, 0)
+    axes.ZAxisVisibilityOff()  # seen end-on from the front view, its ticks collapse into a black smudge
+    for i in range(3):
+        axes.GetTitleTextProperty(i).SetColor(*black)
+        axes.GetLabelTextProperty(i).SetColor(*black)
+    for prop in (axes.GetXAxesLinesProperty(), axes.GetYAxesLinesProperty(), axes.GetZAxesLinesProperty()):
+        prop.SetColor(*black)
+    renderer.AddActor(axes)
+
+    vmin, vmax = clutter["speed_range"]
+    bar = vtk.vtkScalarBarActor()
+    bar.SetLookupTable(_make_speed_ctf(vmin, vmax))
+    bar.SetTitle("speed")
+    bar.SetNumberOfLabels(5)
+    bar.SetLabelFormat("%.1f")
+    bar.SetPosition(0.88, 0.2)
+    bar.SetWidth(0.09)
+    bar.SetHeight(0.6)
+    for tp in (bar.GetTitleTextProperty(), bar.GetLabelTextProperty()):
+        tp.SetColor(*black)
+        tp.ShadowOff()
+        tp.ItalicOff()
+    renderer.AddViewProp(bar)
+
+    label = vtk.vtkTextActor()
+    label.SetInput(clutter["label"])
+    label.GetTextProperty().SetFontSize(int(size[1] * 0.045))
+    label.GetTextProperty().SetColor(*black)
+    label.GetTextProperty().BoldOn()
+    label.SetDisplayPosition(int(size[0] * 0.03), int(size[1] * 0.92))
+    renderer.AddViewProp(label)
 
 
 def verify_reloaded_glb(glb_path: Path) -> dict:
@@ -197,30 +287,52 @@ def verify_reloaded_glb(glb_path: Path) -> dict:
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser(description="Build the synthetic ground-truth meshes and input renders.")
+    ap.add_argument("--cases", nargs="+", choices=list(SYNTHETIC_CASES), help="default: all")
+    ap.add_argument("--overwrite", action="store_true", help="rebuild cases whose files already exist")
+    args = ap.parse_args()
+
     cfg = yaml.safe_load(Path("configs/benchmark.yaml").read_text(encoding="utf-8"))
     gt_root = Path(cfg["paths"]["synthetic_gt_dir"])
     render_size = tuple(cfg["benchmark"]["render_size"])
     canonical_views = cfg["benchmark"]["canonical_views"]
 
-    summary: list[dict] = []
-    for case_id, builder_fn in PILOT_CASES.items():
+    selected = args.cases or list(SYNTHETIC_CASES)
+    for case_id in selected:
+        spec = SYNTHETIC_CASES[case_id]
         case_dir = gt_root / case_id
+        glb_path = case_dir / "gt.glb"
+        ply_path = case_dir / "gt.ply"
+        front_png = case_dir / "input_front.png"
+        if glb_path.exists() and front_png.exists() and not args.overwrite:
+            print(f"\n{case_id}: kept (files exist; --overwrite to rebuild)")
+            continue
         case_dir.mkdir(parents=True, exist_ok=True)
         print(f"\nBuilding {case_id} ...")
 
-        poly, tasks_gt = builder_fn()
+        poly, tasks_gt = spec["builder"]()
         mesh = vtk_polydata_to_trimesh(poly)
-
-        glb_path = case_dir / "gt.glb"
-        ply_path = case_dir / "gt.ply"
         mesh.export(glb_path)
         mesh.export(ply_path)
 
         glb_stats = verify_reloaded_glb(glb_path)
 
-        # Render the canonical front_0 2D input image handed to Tripo / Meshy / TRELLIS.2
-        front_png = case_dir / "input_front.png"
-        front_cam = render_front_input_png(mesh, front_png, size=render_size, azimuth=0.0, elevation=0.0)
+        # Render the canonical front_0 2D input image handed to the generators
+        clutter, distance = None, 3.2
+        if "clutter" in spec:
+            # Pulled back so the whole box shows; the same view without clutter is the oracle-cleaned input
+            clutter = {**spec["clutter"], "speed_range": tasks_gt["speed_range"]}
+            distance = fit_clutter_camera_distance(mesh)
+            noclutter_png = case_dir / "input_front_noclutter.png"
+            render_front_input_png(mesh, noclutter_png, size=render_size, camera_distance=distance)
+            tasks_gt = {**tasks_gt, "case_id": case_id, "base_case": spec["base"],
+                        "title": tasks_gt["title"] + " (paper clutter)",
+                        "input_clutter": f"{INPUT_CLUTTER} {spec['clutter']['label']}",
+                        "input_front_noclutter_png": noclutter_png.as_posix(),
+                        "expected_challenge": "Same ground truth as the base case; tests whether generators build the "
+                                              "box outline, axes and colour bar into geometry (as on real_streamlines_vis2010)."}
+        front_cam = render_front_input_png(mesh, front_png, size=render_size, azimuth=0.0, elevation=0.0,
+                                           camera_distance=distance, clutter=clutter)
 
         cameras_meta = {
             "case_id": case_id,
@@ -242,10 +354,15 @@ def main() -> None:
             f"faces={glb_stats['faces']:,}, watertight={glb_stats['is_watertight_welded']}, "
             f"rgb_std={glb_stats['vertex_color_rgb_std']})"
         )
-        summary.append({"case_id": case_id, **glb_stats})
 
+    # Summary over every case on disk, built or kept
+    summary = []
+    for case_id in SYNTHETIC_CASES:
+        tj = gt_root / case_id / "tasks_gt.json"
+        if tj.exists():
+            summary.append({"case_id": case_id, **json.loads(tj.read_text(encoding="utf-8"))["glb_stats"]})
     (gt_root / "gt_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    print(f"\nGenerated {len(summary)} synthetic VTK ground-truth scenes -> {gt_root}")
+    print(f"\n{len(summary)} synthetic VTK ground-truth scenes in {gt_root}")
 
 
 if __name__ == "__main__":
