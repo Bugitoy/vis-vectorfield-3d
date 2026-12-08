@@ -522,13 +522,26 @@ def align_synthetic_mesh(
         # Stage 1: 6 view directions x in-plane roll every 15 deg (24 cube rotations x roll offsets).
         # Roll changes the front view the most, so it is searched exhaustively: with cube rotations
         # alone, a 30 deg roll scramble pushed the true base out of the refinement pool (self-test).
-        add([axis_rotation_matrix("z", d) @ c for c in generate_24_cube_rotations() for d in (0, 15, 30, 45, 60, 75)])
-        # Stage 2: off-grid pitch/yaw, then Stage 3: fine roll, around the top picks by voxel IoU,
-        # by front score, and by their sum (the two criteria peak in different places on a poor mesh)
-        for axes, sweep in (("xy", fine_sweep), ("z", [-6, -3, 3, 6])):
-            bases = top(lambda x: x[3]) + top(lambda x: x[0]) + top(lambda x: x[0] + x[3])
-            for item in bases:
-                add(fine_rotations(item[4], sweep, axes=axes))
+        offsets = (15, 30, 45, 60, 75)
+
+        def refine() -> None:
+            # Stage 2: off-grid pitch/yaw, then Stage 3: fine roll, around the top picks by voxel IoU,
+            # by front score, and by their sum (the two criteria peak in different places on a poor mesh)
+            for axes, sweep in (("xy", fine_sweep), ("z", [-6, -3, 3, 6])):
+                bases = top(lambda x: x[3]) + top(lambda x: x[0]) + top(lambda x: x[0] + x[3])
+                for item in bases:
+                    add(fine_rotations(item[4], sweep, axes=axes))
+
+        add([axis_rotation_matrix("z", d) @ c for c in generate_24_cube_rotations() for d in (0, *offsets)])
+        refine()
+        # Stage 1b: the same offsets about x and y, refined again. With roll offsets only, a 30 deg yaw
+        # scramble failed the self-test on a near-cubic glyph lattice (syn_vortex_cone_glyphs) and on a
+        # 2-fold spiral (syn_spiral_saddle): their twin 90 / 180 deg away lies on the roll grid, scores
+        # high and fills the refinement pool, while the true base, 30 deg off the grid, ranks ~13th.
+        # Run after the roll pass, so every roll-pass candidate is still scored: the best voxel IoU can
+        # only rise.
+        add([axis_rotation_matrix(ax, d) @ c for c in generate_24_cube_rotations() for ax in "xy" for d in offsets])
+        refine()
         primary, secondary = 3, 0  # voxel IoU first, front registration breaks ties
         mode = "voxel_iou+front_tiebreak"
 
