@@ -32,6 +32,7 @@ The generator runners take `--set full` to run all 32 cases.
 * [`results/figure_task_matrix.md`](results/figure_task_matrix.md): task-by-task Pass / Degraded / Broken tables, what changes the outcome, and which failure modes break which tasks. Per-cell evidence is in [`figure_task_matrix.csv`](results/figure_task_matrix.csv).
 * [`results/figure_task_matrix_full.md`](results/figure_task_matrix_full.md): the same tables for the Pass 2 benchmark (all 12 synthetic scenes with Tripo and Meshy so far), plus the same field drawn in two encodings, cluttered vs. clean inputs, four input views vs. one (10 scenes, Tripo and Meshy), and the cluttered inputs with the clutter left out. Per-cell evidence is in [`figure_task_matrix_full.csv`](results/figure_task_matrix_full.csv).
 * [`results/geometry_secondary_full.md`](results/geometry_secondary_full.md): the classic shape scores (Chamfer distance and F-score, after ICP and in the evaluation's pose) next to this benchmark's metrics and the task outcomes, with a calibration on copies of the ground truth whose task impact is known (pose error, relief, depth mirror, thickened tubes, convex hull). Per-run scores are in [`geometry_secondary_full.csv`](results/geometry_secondary_full.csv); the pilot runs, including the Step 1.3b variants, are in [`geometry_secondary.md`](results/geometry_secondary.md).
+* [`results/charts/`](results/charts/): comparison charts drawn from the tables above. They show task outcomes per model ([`task_outcomes.png`](results/charts/task_outcomes.png)), thickness vs. the ground truth per scene ([`thickness_by_scene.png`](results/charts/thickness_by_scene.png)), four input views vs. one in shape ([`multiview_vs_single.png`](results/charts/multiview_vs_single.png)) and in task outcomes ([`multiview_tasks.png`](results/charts/multiview_tasks.png)), and cleaned vs. raw real figures ([`cleaned_vs_raw.png`](results/charts/cleaned_vs_raw.png)).
 * [`results/similarity_eval_full.md`](results/similarity_eval_full.md): how well DINOv2, SigLIP 2 and their weighted mix find figures with the same encoding, the same 2D/3D type or from a flow paper. Scores are P@5 and mAP against chance, broken down by label, 2D/3D and venue, with a sweep of the mixing weight. The 1,000-figure pilot is in [`similarity_eval_pilot.md`](results/similarity_eval_pilot.md).
 * [`results/vis30k_label_audit.json`](results/vis30k_label_audit.json): VIS30K label coverage.
 
@@ -104,6 +105,7 @@ uv run python -m src.tasks.task_probes --set full --calibrate
 uv run python -m src.tasks.task_probes --set full
 uv run python -m src.tasks.taxonomy --set full
 uv run python -m src.eval.geometry_secondary --set full
+uv run python -m src.eval.plot_comparisons
 
 # Pass 2 variants: four input views (GT renders) and the cluttered scenes with the clutter left out.
 # Run before task_probes / taxonomy --set full, which score them next to the single-view runs.
