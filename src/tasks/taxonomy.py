@@ -280,7 +280,8 @@ def main(case_set: str = "pilot") -> None:
     if full:
         known = {**BASIS, **BASIS_PASS2}
         case_basis = {c.case_id: known[c.case_id] for c in pool if c.case_id in known}
-        runs = [r for r in RUNS if r[0] == "baseline"]
+        present = list(dict.fromkeys(evals["baseline"]["model"]))
+        runs = [("baseline", m, m, "single view") for m in [m for m in MODELS if m in present] + [m for m in present if m not in MODELS]]
         missing = sorted(set(evals["baseline"]["case_id"]) - set(case_basis))
         if missing:
             print(f"WARNING: evaluated cases with no task basis, skipped: {', '.join(missing)}")
@@ -318,7 +319,7 @@ def main(case_set: str = "pilot") -> None:
                         level, reason, used = j["level"], j["reason"], f"{basis} + visual override"
                     if tag == "baseline" and not j:  # no seed bracket on a visually overruled cell
                         lv = [level]
-                        for s in SEED_LABELS[model]:
+                        for s in SEED_LABELS.get(model, []):
                             es = eval_row("seeds", s, case_id)
                             if es is not None:
                                 lv.append(score_measured(task, basis, es, probe_row("seeds", s, case_id), ref, novel)[0])
@@ -369,6 +370,7 @@ def render_markdown(df: pd.DataFrame, case_set: str = "pilot") -> str:
     full = case_set == "full"
     suffix = "_full" if full else ""
     base = df[df["tag"] == "baseline"]
+    models = MODELS + [m for m in dict.fromkeys(df["model"]) if m not in MODELS]  # a dropped-in model gets a column
     md = [
         "# Step 2.2 viewer-task preservation (benchmark: 12 synthetic cases + 2 real figures)" if full
         else "# Step 1.4 viewer-task preservation (pilot)",
@@ -394,23 +396,23 @@ def render_markdown(df: pd.DataFrame, case_set: str = "pilot") -> str:
                "(P/D/B, seed 42 first) where they disagree.", ""]
     for case_id in dict.fromkeys(base["case_id"]):
         sub = base[base["case_id"] == case_id]
-        md += [f"### {case_id}", "", "| Task | " + " | ".join(MODEL_TXT[m] for m in MODELS) + " |", "|---|" + "---|" * len(MODELS)]
+        md += [f"### {case_id}", "", "| Task | " + " | ".join(MODEL_TXT.get(m, m) for m in models) + " |", "|---|" + "---|" * len(models)]
         for task in TASKS:
             t = sub[sub["task"] == task]
             if (t["level"] == "n/a").all():
-                md.append(f"| {SHORT[task]} | n/a: " + t.iloc[0]["reason"] + " |" + " |" * (len(MODELS) - 1))
+                md.append(f"| {SHORT[task]} | n/a: " + t.iloc[0]["reason"] + " |" + " |" * (len(models) - 1))
                 continue
-            md.append(f"| {SHORT[task]} | " + " | ".join(_cell_or_dash(t, m) for m in MODELS) + " |")
+            md.append(f"| {SHORT[task]} | " + " | ".join(_cell_or_dash(t, m) for m in models) + " |")
         md.append("")
 
     def totals(sel: pd.DataFrame, heading: str) -> list[str]:
         out = [f"### {heading}", "", "| Model | Cases | Pass | Degraded | Broken |", "|---|---|---|---|---|"]
-        for m in MODELS:
+        for m in models:
             s = sel[sel["model"] == m]
             if s.empty:
                 continue
             p_, d_, b_ = _pdb(s)
-            out.append(f"| {MODEL_TXT[m]} | {s['case_id'].nunique()} | {p_} | {d_} | {b_} |")
+            out.append(f"| {MODEL_TXT.get(m, m)} | {s['case_id'].nunique()} | {p_} | {d_} | {b_} |")
         return out + [""]
 
     if full:
@@ -432,7 +434,7 @@ def render_markdown(df: pd.DataFrame, case_set: str = "pilot") -> str:
             bl = LEVEL_TXT[b.iloc[0]["level"]] if not b.empty else "–"
             if bl == LEVEL_TXT[r["level"]]:
                 continue
-            md.append(f"| {MODEL_TXT[r['model']]}, {r['variant']} | {r['case_id']} | {SHORT[r['task']]} | {bl} | "
+            md.append(f"| {MODEL_TXT.get(r['model'], r['model'])}, {r['variant']} | {r['case_id']} | {SHORT[r['task']]} | {bl} | "
                       f"{LEVEL_TXT[r['level']]} | {r['evidence'] or r['reason']} |")
         md += ["", "_Only cells whose level changed are listed._", ""]
 
@@ -442,12 +444,12 @@ def render_markdown(df: pd.DataFrame, case_set: str = "pilot") -> str:
                "applicable tasks; the depth column is the depth/occlusion check.", "",
                "| Field | Model | Encoding A | P/D/B | Depth | Encoding B | P/D/B | Depth |", "|---|---|---|---|---|---|---|---|"]
         for field, a, b in ENCODING_PAIRS:
-            for m in MODELS:
+            for m in models:
                 sa, sb = base[(base["case_id"] == a) & (base["model"] == m)], base[(base["case_id"] == b) & (base["model"] == m)]
                 if sa.empty or sb.empty:
                     continue
                 da, db = (LEVEL_TXT[s[s["task"] == "depth_occlusion"].iloc[0]["level"]] for s in (sa, sb))
-                md.append(f"| {field} | {MODEL_TXT[m]} | {a} | {'/'.join(map(str, _pdb(sa)))} | {da} | "
+                md.append(f"| {field} | {MODEL_TXT.get(m, m)} | {a} | {'/'.join(map(str, _pdb(sa)))} | {da} | "
                           f"{b} | {'/'.join(map(str, _pdb(sb)))} | {db} |")
         md += ["", "## Paper clutter (cluttered input vs. the same model's clean input)", "",
                "The cluttered inputs add a bounding box or frame, axes, a colour bar and a panel label to the same render; "
@@ -464,7 +466,7 @@ def render_markdown(df: pd.DataFrame, case_set: str = "pilot") -> str:
                 if c.iloc[0]["level"] == r["level"]:
                     same += 1
                     continue
-                md.append(f"| {MODEL_TXT[r['model']]} | {cluttered} | {SHORT[r['task']]} | {LEVEL_TXT[c.iloc[0]['level']]} | "
+                md.append(f"| {MODEL_TXT.get(r['model'], r['model'])} | {cluttered} | {SHORT[r['task']]} | {LEVEL_TXT[c.iloc[0]['level']]} | "
                           f"{LEVEL_TXT[r['level']]} | {r['reason'] or r['evidence']} |")
         md += ["", f"_Only cells whose level changed are listed; {same} other applicable cells are unchanged._", ""]
 

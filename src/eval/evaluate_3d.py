@@ -19,8 +19,11 @@ Usage:
     uv run python -m src.eval.evaluate_3d --set full              # Pass 2 benchmark -> results/3d_eval_full.csv
     uv run python -m src.eval.evaluate_3d --set full --cases ID   # re-score one case, keep the other rows
 
-Cases with no reconstruction from any model are skipped. A --cases run replaces only its own
-(case, model) rows in the output CSV and its own entries in the GT calibration JSON.
+Cases with no reconstruction from any model are skipped. A --cases or --runs run replaces only
+its own (case, model) rows in the output CSV and its own entries in the GT calibration JSON, so a
+new generator can be scored on its own and merged into the table:
+    uv run python -m src.eval.evaluate_3d --set full --runs mymodel=data/reconstructions/mymodel
+(its case sheets are then written as multiview_<case>_<label>.png, next to the full sheets).
 """
 
 from __future__ import annotations
@@ -379,6 +382,10 @@ def main() -> None:
         print(f"No reconstruction yet, skipping {len(unscored)} case(s): {', '.join(unscored)}")
     cases = [c for c in cases if c.case_id not in unscored]
     case_order = {c.case_id: i for i, c in enumerate(pool)}
+    # Runs over a subset of cases or models merge into the existing table instead of replacing it
+    partial = args.cases is not None or args.runs is not None
+    # A model scored on its own must not overwrite the all-model case sheets
+    sheet_suffix = "_" + "_".join(models) if args.runs and not args.tag else ""
 
     # 0. Verify closed-shape voxel fill matches true analytical volume
     sphere_check = verify_voxel_fill_accuracy(voxel_res=vox_metric_res)
@@ -668,13 +675,13 @@ def main() -> None:
             sheet_rows.append((model_name.upper(), rec_views_hi, sub))
 
         if len(sheet_rows) > 0:
-            save_multiview_sheet(case, views, sheet_rows, figures_dir / f"multiview_{case.case_id}.png")
+            save_multiview_sheet(case, views, sheet_rows, figures_dir / f"multiview_{case.case_id}{sheet_suffix}.png")
         if case.kind == "synthetic" and len(component_rows) > 1:
-            save_multiview_sheet(case, comp_views, component_rows, figures_dir / f"components_{case.case_id}.png")
+            save_multiview_sheet(case, comp_views, component_rows, figures_dir / f"components_{case.case_id}{sheet_suffix}.png")
 
     if not args.tag and not args.skip_selftests and gt_calibration:
         cal_path = results_dir / ("gt_voxel_calibration_full.json" if args.set == "full" else "gt_voxel_calibration.json")
-        if args.cases is not None and cal_path.exists():
+        if partial and cal_path.exists():
             done = {e["case_id"] for e in gt_calibration}
             kept = [e for e in json.loads(cal_path.read_text(encoding="utf-8")) if e["case_id"] not in done]
             gt_calibration = sorted(kept + gt_calibration, key=lambda e: case_order.get(e["case_id"], len(case_order)))
@@ -683,13 +690,13 @@ def main() -> None:
         df = pd.DataFrame(metric_rows)
         stem = f"3d_eval_{args.tag}" if args.tag else ("3d_eval_full" if args.set == "full" else "3d_eval_metrics")
         out_csv = results_dir / f"{stem}.csv"
-        if args.cases is not None and out_csv.exists():
-            # A --cases run replaces only the (case, model) rows it scored
+        if partial and out_csv.exists():
+            # A --cases / --runs run replaces only the (case, model) rows it scored
             old = pd.read_csv(out_csv)
             done = set(zip(df["case_id"], df["model"]))
             old = old[[(c, m) not in done for c, m in zip(old["case_id"], old["model"])]]
             df = pd.concat([old, df], ignore_index=True)
-            model_order = {m: i for i, m in enumerate(models)}
+            model_order = {m: i for i, m in enumerate(dict.fromkeys(list(cfg["evaluation"]["models"]) + models))}
             df = df.sort_values(
                 by=["case_id", "model"],
                 key=lambda s: s.map(case_order if s.name == "case_id" else model_order).fillna(len(case_order)),
