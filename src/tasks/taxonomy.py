@@ -1,6 +1,8 @@
-"""Step 1.4: Viewer-task preservation table (Pillar 2 pilot).
+"""Steps 1.4 and 2.2: Viewer-task preservation table (Pillar 2).
 
-Scores every pilot reconstruction on the five user tasks of
+Scores the reconstructions (default: the 5 pilot cases of Step 1.4 and their Step 1.3b variants;
+--set full: the single-view runs of the Pass 2 benchmark, 12 synthetic cases + the 2 real figures)
+on the five user tasks of
 
   A. Forsberg, J. Chen, D. H. Laidlaw, "Comparing 3D Vector Field Visualization Methods: A User
   Study", IEEE TVCG 15(6):1219-1226, 2009 (doi:10.1109/TVCG.2009.126)
@@ -23,7 +25,7 @@ How each cell is decided (`basis` column):
             order below every 10 deg-perturbed copy) or as flat as a 10% relief in rotated views, or
             thickness < 0.35x GT; speed broken = front-view order < 0.60 or < 50% of the coloured
             regions kept.
-  measured  advection on the tube scenes, from piece counts (src/eval/evaluate_3d.py): pass = 75-150%
+  measured  advection on the tube and line scenes, from piece counts (src/eval/evaluate_3d.py): pass = 75-150%
             of the GT's tubes kept as separate pieces and not shattered (<= 3x GT pieces in total);
             broken = tubes fused into <= 25% as many pieces AND thickened (bloat >= 1.3x), which
             hides them; else degraded.
@@ -38,17 +40,23 @@ Usage:
     uv run python -m src.tasks.task_probes --calibrate && uv run python -m src.tasks.task_probes
     uv run python -m src.tasks.taxonomy
 Writes results/figure_task_matrix.csv and results/figure_task_matrix.md
+
+    uv run python -m src.tasks.task_probes --set full --calibrate && uv run python -m src.tasks.task_probes --set full
+    uv run python -m src.tasks.taxonomy --set full
+Writes results/figure_task_matrix_full.csv and results/figure_task_matrix_full.md. The pilot cases'
+cells are the same as in the pilot table (same meshes); their seed brackets reuse the pilot seed runs.
 """
 
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import yaml
 
-from src.reconstruct.pilot_cases import PILOT_FIVE
+from src.reconstruct.pilot_cases import PILOT_FIVE, benchmark_cases
 
 RESULTS = Path("results")
 ABL = RESULTS / "ablations"
@@ -59,6 +67,7 @@ EVAL_CSVS = {
     "settings": ABL / "3d_eval_settings.csv",
     "cleaned": ABL / "3d_eval_cleaned.csv",
 }
+FULL_EVAL_CSVS = {"baseline": RESULTS / "3d_eval_full.csv", "seeds": ABL / "3d_eval_seeds.csv"}
 JUDGMENTS = Path("configs/task_judgments.yaml")
 
 TASKS = {
@@ -105,6 +114,28 @@ BASIS = {  # case -> task -> how it is scored (or an n/a reason)
         "advection": "visual", "swirl": "visual", "speed": NO_SPEED_REAL, "depth_occlusion": "visual",
     },
 }
+_LINES_CP = {  # marked (or, for the Lorenz lobes, implied) critical points; no-swirl cases read "no swirl"
+    "critical_point_detection": "visual", "critical_point_classification": "visual",
+    "advection": "measured", "swirl": "visual", "speed": "probe", "depth_occlusion": "probe",
+}
+_CORE = {"critical_point_detection": NO_CP_VORTEX, "critical_point_classification": NO_CP_VORTEX}
+BASIS_PASS2 = {  # Step 2.2 synthetic cases. Advection is visual where piece counts say nothing (one sheet, glyphs).
+    "syn_dipole_streamtubes": dict(_LINES_CP),
+    "syn_vortex_ribbons": {**_CORE, "advection": "measured", "swirl": "visual", "speed": "probe", "depth_occlusion": "probe"},
+    "syn_stream_surface": {**_CORE, "advection": "visual", "swirl": "visual", "speed": "probe", "depth_occlusion": "probe"},
+    "syn_vortex_cone_glyphs": {**_CORE, "advection": "visual", "swirl": "visual", "speed": "probe", "depth_occlusion": "probe"},
+    "syn_saddle_node_lines": dict(_LINES_CP),
+    "syn_spiral_saddle": dict(_LINES_CP),
+    "syn_lorenz_tangle": dict(_LINES_CP),
+    "syn_swirl_vortex_clutter": dict(BASIS["syn_swirl_vortex"]),
+    "syn_saddle_node_lines_clutter": dict(_LINES_CP),
+}
+ENCODING_PAIRS = [  # the same field and pose drawn two ways
+    ("Source-sink dipole", "syn_arrow_glyphs", "syn_dipole_streamtubes"),
+    ("Swirl vortex", "syn_swirl_vortex", "syn_vortex_ribbons"),
+    ("Burgers vortex", "syn_stream_surface", "syn_vortex_cone_glyphs"),
+]
+CLUTTER_PAIRS = [("syn_swirl_vortex", "syn_swirl_vortex_clutter"), ("syn_saddle_node_lines", "syn_saddle_node_lines_clutter")]
 
 # Rows of the table: (tag, label in that eval CSV, model, variant). Seeds feed seed_levels only.
 RUNS = [("baseline", m, m, "single view") for m in ("tripo", "meshy", "trellis2", "hunyuan3d")] + [
@@ -146,9 +177,23 @@ FAILURE_MODES = [
      "Speed comparison degraded; highlighted curves cannot be singled out"),
 ]
 
+# Failure modes the Pass 2 cases add (Step 2.2; Tripo and Meshy so far)
+FAILURE_MODES_PASS2 = [
+    ("Glyph lattice flattened into one layer", "Cone glyphs, both models (thickness 0.12x Tripo, 0.04x Meshy; 343 cones on 7 layers in the GT)",
+     "Depth check broken; advection and swirl readable from the front only"),
+    ("Lines and tubes flattened into a relief", "Meshy dipole streamtubes (0.34x), saddle-node lines (0.04x) and Lorenz (0.03x); Tripo Lorenz (0.34x). Tripo kept the dipole's and the saddle-node lines' depth (0.83x, 1.00x)",
+     "Depth check broken; CP tasks, advection and swirl readable from the front only"),
+    ("Paper clutter rebuilt as solids", "Tripo, cluttered saddle-node lines: frame, lens-shaped colour bar, panel label (bloat 1.96x); the lines shrink and flatten (0.34x vs 1.00x from the clean input). Not on the cluttered swirl vortex; Meshy ignored both",
+     "Every task drops to front-only; the colour bar hides the lines from the side; automatic pose fails"),
+    ("Hidden side of a surface torn", "Tripo stream surface (slots and holes behind, bottom capped)",
+     "Advection across the far side breaks"),
+    ("Critical-point colours mixed off the front", "Meshy dipole streamtubes (pole spheres half orange, half blue)",
+     "CP classification by colour unreliable from rotated views"),
+]
 
-def _calibration() -> pd.DataFrame:
-    cal = pd.read_csv(RESULTS / "task_probes_calibration.csv")
+
+def _calibration(path: Path) -> pd.DataFrame:
+    cal = pd.read_csv(path)
     cal["ref"] = cal["reference"].str.replace(r"pose_error_10deg_.*", "pose_error_10deg", regex=True)
     return cal
 
@@ -214,12 +259,27 @@ def score_measured(task: str, basis: str, e: pd.Series, p: pd.Series | None, ref
     return depth_level(p, ref, novel, float(e["thickness_vs_gt"]))
 
 
-def main() -> None:
-    evals = {t: pd.read_csv(p) for t, p in EVAL_CSVS.items() if p.exists()}
-    probes = pd.read_csv(RESULTS / "task_probes.csv")
-    cal = _calibration()
+def main(case_set: str = "pilot") -> None:
+    full = case_set == "full"
+    suffix = "_full" if full else ""
+    evals = {t: pd.read_csv(p) for t, p in (FULL_EVAL_CSVS if full else EVAL_CSVS).items() if p.exists()}
+    probes = pd.read_csv(RESULTS / f"task_probes{suffix}.csv")
+    if full:  # the pilot cases' seed brackets reuse the pilot seed runs and their probes
+        pilot = pd.read_csv(RESULTS / "task_probes.csv")
+        probes = pd.concat([probes, pilot[pilot["tag"] == "seeds"]], ignore_index=True)
+    cal = _calibration(RESULTS / f"task_probes_calibration{suffix}.csv")
     judg = yaml.safe_load(JUDGMENTS.read_text(encoding="utf-8")) or {}
-    cases = {c.case_id: c for c in PILOT_FIVE}
+    pool = benchmark_cases() if full else PILOT_FIVE
+    cases = {c.case_id: c for c in pool}
+    case_basis = BASIS
+    runs = RUNS
+    if full:
+        known = {**BASIS, **BASIS_PASS2}
+        case_basis = {c.case_id: known[c.case_id] for c in pool if c.case_id in known}
+        runs = [r for r in RUNS if r[0] == "baseline"]
+        missing = sorted(set(evals["baseline"]["case_id"]) - set(case_basis))
+        if missing:
+            print(f"WARNING: evaluated cases with no task basis, skipped: {', '.join(missing)}")
 
     def eval_row(tag: str, label: str, case_id: str) -> pd.Series | None:
         df = evals.get(tag)
@@ -233,8 +293,8 @@ def main() -> None:
         return None if hit.empty else hit.iloc[0]
 
     rows = []
-    for tag, label, model, variant in RUNS:
-        for case_id, tasks in BASIS.items():
+    for tag, label, model, variant in runs:
+        for case_id, tasks in case_basis.items():
             e = eval_row(tag, label, case_id)
             if e is None:
                 continue
@@ -273,9 +333,10 @@ def main() -> None:
                     "seed_levels": seed_levels,
                 })
     out = pd.DataFrame(rows)
-    out.to_csv(RESULTS / "figure_task_matrix.csv", index=False)
-    (RESULTS / "figure_task_matrix.md").write_text(render_markdown(out), encoding="utf-8")
-    print(f"Wrote {RESULTS / 'figure_task_matrix.csv'} ({len(out)} cells) and {RESULTS / 'figure_task_matrix.md'}")
+    csv, md = RESULTS / f"figure_task_matrix{suffix}.csv", RESULTS / f"figure_task_matrix{suffix}.md"
+    out.to_csv(csv, index=False)
+    md.write_text(render_markdown(out, case_set), encoding="utf-8")
+    print(f"Wrote {csv} ({len(out)} cells) and {md}")
 
 
 LEVEL_TXT = {"pass": "Pass", "degraded": "Degraded", "broken": "**Broken**", "n/a": "n/a", "not judged": "–", "not run": "–"}
@@ -290,27 +351,44 @@ def _cell(r: pd.Series) -> str:
     return txt
 
 
-def render_markdown(df: pd.DataFrame) -> str:
+def _cell_or_dash(t: pd.DataFrame, model: str) -> str:
+    hit = t[t["model"] == model]
+    return "–" if hit.empty else _cell(hit.iloc[0])
+
+
+def _pdb(sub: pd.DataFrame) -> tuple[int, int, int]:
+    v = sub[sub["level"].isin(["pass", "degraded", "broken"])]["level"].value_counts()
+    return v.get("pass", 0), v.get("degraded", 0), v.get("broken", 0)
+
+
+def render_markdown(df: pd.DataFrame, case_set: str = "pilot") -> str:
+    full = case_set == "full"
+    suffix = "_full" if full else ""
+    base = df[df["tag"] == "baseline"]
     md = [
-        "# Step 1.4 viewer-task preservation (pilot)",
+        "# Step 2.2 viewer-task preservation (benchmark: 12 synthetic cases + 2 real figures)" if full
+        else "# Step 1.4 viewer-task preservation (pilot)",
         "",
         "Tasks: Forsberg, Chen & Laidlaw, *Comparing 3D Vector Field Visualization Methods: A User Study*, "
-        "IEEE TVCG 15(6), 2009, plus a separate 3D depth/occlusion check. Generated by `src/tasks/taxonomy.py` "
-        "(rubric and thresholds in its docstring; visual judgments with reasons in `configs/task_judgments.yaml`; "
-        "per-cell evidence in `results/figure_task_matrix.csv`).",
+        "IEEE TVCG 15(6), 2009, plus a separate 3D depth/occlusion check. Generated by `src/tasks/taxonomy.py"
+        + (" --set full" if full else "") + "` (rubric and thresholds in its docstring; visual judgments with reasons "
+        f"in `configs/task_judgments.yaml`; per-cell evidence in `results/figure_task_matrix{suffix}.csv`).",
         "",
         "**Pass** = answerable from rotated 3D views; **Degraded** = partly (e.g. front view only); "
         "**Broken** = unanswerable or misleading. Speed and depth on synthetic cases are measured by asking "
         "\"is A faster/closer than B?\" for many point pairs against the GT (`src/tasks/task_probes.py`); advection "
-        "on tube scenes from piece counts; the rest is judged visually. Real figures have no ground truth, so their "
+        "on tube and line scenes from piece counts; the rest is judged visually. Real figures have no ground truth, so their "
         "levels judge readability only.",
         "",
-        "Single-view baseline (seed 42; Meshy run 1). A bracket lists a measured cell's level on all three runs "
-        "(P/D/B, seed 42 first) where they disagree.",
-        "",
     ]
-    base = df[df["tag"] == "baseline"]
-    for case_id in BASIS:
+    if full:
+        md += ["Single-view runs (seed 42; Meshy run 1). TRELLIS.2 and Hunyuan3D have run only the 5 pilot cases so far; "
+               "– marks a model not run on a case. A bracket lists a measured cell's level on all three runs (P/D/B, "
+               "seed 42 first) where they disagree; only the pilot cases have seed runs.", ""]
+    else:
+        md += ["Single-view baseline (seed 42; Meshy run 1). A bracket lists a measured cell's level on all three runs "
+               "(P/D/B, seed 42 first) where they disagree.", ""]
+    for case_id in dict.fromkeys(base["case_id"]):
         sub = base[base["case_id"] == case_id]
         md += [f"### {case_id}", "", "| Task | " + " | ".join(MODEL_TXT[m] for m in MODELS) + " |", "|---|" + "---|" * len(MODELS)]
         for task in TASKS:
@@ -318,43 +396,105 @@ def render_markdown(df: pd.DataFrame) -> str:
             if (t["level"] == "n/a").all():
                 md.append(f"| {SHORT[task]} | n/a: " + t.iloc[0]["reason"] + " |" + " |" * (len(MODELS) - 1))
                 continue
-            md.append(f"| {SHORT[task]} | " + " | ".join(_cell(t[t["model"] == m].iloc[0]) for m in MODELS) + " |")
+            md.append(f"| {SHORT[task]} | " + " | ".join(_cell_or_dash(t, m) for m in MODELS) + " |")
         md.append("")
 
-    md += ["### Totals over applicable cells (single-view baseline)", "", "| Model | Pass | Degraded | Broken |", "|---|---|---|---|"]
-    for m in MODELS:
-        v = base[(base["model"] == m) & base["level"].isin(["pass", "degraded", "broken"])]["level"].value_counts()
-        md.append(f"| {MODEL_TXT[m]} | {v.get('pass', 0)} | {v.get('degraded', 0)} | {v.get('broken', 0)} |")
-    md.append("")
+    def totals(sel: pd.DataFrame, heading: str) -> list[str]:
+        out = [f"### {heading}", "", "| Model | Cases | Pass | Degraded | Broken |", "|---|---|---|---|---|"]
+        for m in MODELS:
+            s = sel[sel["model"] == m]
+            if s.empty:
+                continue
+            p_, d_, b_ = _pdb(s)
+            out.append(f"| {MODEL_TXT[m]} | {s['case_id'].nunique()} | {p_} | {d_} | {b_} |")
+        return out + [""]
 
-    md += ["## What changes the outcome (Step 1.3b variants vs. the same model's single-view baseline)", "",
-           "Multi-view rows score rotated views only on angle_45 and top (side and back were inputs). Visual tasks were "
-           "re-judged only for the two arrow fixes (multi-view Tripo; Hunyuan3D without background removal).", "",
-           "| Variant | Case | Task | Baseline | Variant | Variant evidence / reason |", "|---|---|---|---|---|---|"]
-    var = df[df["tag"] != "baseline"]
-    for _, r in var.iterrows():
-        if r["level"] in ("n/a", "not judged", "not run"):
-            continue
-        b = base[(base["model"] == r["model"]) & (base["case_id"] == r["case_id"]) & (base["task"] == r["task"])]
-        bl = LEVEL_TXT[b.iloc[0]["level"]] if not b.empty else "–"
-        if bl == LEVEL_TXT[r["level"]]:
-            continue
-        md.append(f"| {MODEL_TXT[r['model']]}, {r['variant']} | {r['case_id']} | {SHORT[r['task']]} | {bl} | "
-                  f"{LEVEL_TXT[r['level']]} | {r['evidence'] or r['reason']} |")
-    md += ["", "_Only cells whose level changed are listed._", ""]
+    if full:
+        md += totals(base, "Totals over applicable cells (every case each model ran)")
+        md += totals(base[base["case_id"].isin(BASIS_PASS2)], f"Totals over the {len(BASIS_PASS2)} Pass 2 synthetic cases")
+    else:
+        md += totals(base, "Totals over applicable cells (single-view baseline)")
+
+    if not full:
+        md += ["## What changes the outcome (Step 1.3b variants vs. the same model's single-view baseline)", "",
+               "Multi-view rows score rotated views only on angle_45 and top (side and back were inputs). Visual tasks were "
+               "re-judged only for the two arrow fixes (multi-view Tripo; Hunyuan3D without background removal).", "",
+               "| Variant | Case | Task | Baseline | Variant | Variant evidence / reason |", "|---|---|---|---|---|---|"]
+        var = df[df["tag"] != "baseline"]
+        for _, r in var.iterrows():
+            if r["level"] in ("n/a", "not judged", "not run"):
+                continue
+            b = base[(base["model"] == r["model"]) & (base["case_id"] == r["case_id"]) & (base["task"] == r["task"])]
+            bl = LEVEL_TXT[b.iloc[0]["level"]] if not b.empty else "–"
+            if bl == LEVEL_TXT[r["level"]]:
+                continue
+            md.append(f"| {MODEL_TXT[r['model']]}, {r['variant']} | {r['case_id']} | {SHORT[r['task']]} | {bl} | "
+                      f"{LEVEL_TXT[r['level']]} | {r['evidence'] or r['reason']} |")
+        md += ["", "_Only cells whose level changed are listed._", ""]
+
+    if full:
+        md += ["## Same field, different encoding", "",
+               "Each pair draws one field in the same pose two ways. Counts are Pass / Degraded / Broken over each case's "
+               "applicable tasks; the depth column is the depth/occlusion check.", "",
+               "| Field | Model | Encoding A | P/D/B | Depth | Encoding B | P/D/B | Depth |", "|---|---|---|---|---|---|---|---|"]
+        for field, a, b in ENCODING_PAIRS:
+            for m in MODELS:
+                sa, sb = base[(base["case_id"] == a) & (base["model"] == m)], base[(base["case_id"] == b) & (base["model"] == m)]
+                if sa.empty or sb.empty:
+                    continue
+                da, db = (LEVEL_TXT[s[s["task"] == "depth_occlusion"].iloc[0]["level"]] for s in (sa, sb))
+                md.append(f"| {field} | {MODEL_TXT[m]} | {a} | {'/'.join(map(str, _pdb(sa)))} | {da} | "
+                          f"{b} | {'/'.join(map(str, _pdb(sb)))} | {db} |")
+        md += ["", "## Paper clutter (cluttered input vs. the same model's clean input)", "",
+               "The cluttered inputs add a bounding box or frame, axes, a colour bar and a panel label to the same render; "
+               "the GT is unchanged.", "",
+               "| Model | Case | Task | Clean | Cluttered | Cluttered evidence / reason |", "|---|---|---|---|---|---|"]
+        same = 0
+        for clean, cluttered in CLUTTER_PAIRS:
+            for _, r in base[base["case_id"] == cluttered].iterrows():
+                if r["level"] in ("n/a", "not judged", "not run"):
+                    continue
+                c = base[(base["case_id"] == clean) & (base["model"] == r["model"]) & (base["task"] == r["task"])]
+                if c.empty:
+                    continue
+                if c.iloc[0]["level"] == r["level"]:
+                    same += 1
+                    continue
+                md.append(f"| {MODEL_TXT[r['model']]} | {cluttered} | {SHORT[r['task']]} | {LEVEL_TXT[c.iloc[0]['level']]} | "
+                          f"{LEVEL_TXT[r['level']]} | {r['reason'] or r['evidence']} |")
+        md += ["", f"_Only cells whose level changed are listed; {same} other applicable cells are unchanged._", ""]
 
     md += ["## Failure modes (Steps 1.3/1.3b) → tasks they break", "", "| Failure mode | Where seen | Tasks affected |", "|---|---|---|"]
     md += [f"| {a} | {b} | {c} |" for a, b, c in FAILURE_MODES]
+    if full:
+        md += ["", "## Failure modes added by the Pass 2 cases (Step 2.2) → tasks they break", "",
+               "| Failure mode | Where seen | Tasks affected |", "|---|---|---|"]
+        md += [f"| {a} | {b} | {c} |" for a, b, c in FAILURE_MODES_PASS2]
     md += ["", "## Caveats", "",
            "* Probe accuracy depends on alignment; the pass bar is a perfect shape with a 10° pose error, so a "
            "reconstruction is never penalized for less error than that.",
            "* The stent's front view gives few clearly-different pairs (17 speed, 22 depth), so its probe cells are noisy "
            "(see the seed brackets).",
-           "* Visual judgments are single-run and by one rater; real-figure judgments rate readability, not correctness.",
-           ""]
+           "* Visual judgments are single-run and by one rater; real-figure judgments rate readability, not correctness."]
+    if full:
+        md += ["* The depth probe cannot tell the cone-glyph lattice from its depth mirror (a mirrored copy keeps 0.93 "
+               "front depth order), so depth on the cone glyphs is decided by thickness.",
+               "* Tripo's mesh of the cluttered saddle-node lines is posed by hand (`configs/alignment_overrides.json`): the "
+               "frame it built dominates voxel IoU, which laid the figure flat. Its speed and advection cells are visual "
+               "overrides, because the probe and the piece count score the frame and colour bar, not the lines.",
+               "* The Lorenz figure marks no critical point; its CP cells judge the two lobe centres (spiral foci), seen as "
+               "the eyes of the loops.",
+               "* Tripo's spiral-saddle depth is Broken by the reversal rule on a narrow margin: front depth order 0.57 against "
+               "a cut of 0.60, while a depth-mirrored copy scores 0.23 and its rotated views pass (0.79). Its equatorial "
+               "rings tilt differently in depth (see the side view), so the front-view order is near chance rather than "
+               "mirrored. The rule is kept as calibrated in Step 1.4."]
+    md.append("")
     return "\n".join(md)
 
 
 if __name__ == "__main__":
     np.seterr(all="ignore")
-    main()
+    ap = argparse.ArgumentParser(description="Score reconstructions on the viewer tasks.")
+    ap.add_argument("--set", choices=["pilot", "full"], default="pilot",
+                    help="pilot = the 5 Step 1.4 cases and the Step 1.3b variants; full = every benchmark case, single view")
+    main(ap.parse_args().set)
