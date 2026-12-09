@@ -1102,7 +1102,11 @@ def build_swirl_vortex_arrows() -> tuple[vtk.vtkPolyData, dict]:
 
 
 def _burgers_curves() -> list[tuple[np.ndarray, np.ndarray]]:
-    """14 streamlines of the Burgers-type vortex from two rings at the bottom (6 inner, 8 outer)."""
+    """14 streamlines of the Burgers-type vortex from two rings at the bottom (6 at r 0.35, 8 at r 0.85).
+
+    The outer ring reaches as far out as the stream surface's rake (0.06-0.85), so the front view has
+    the depth range the depth probe needs (rings at 0.25 / 0.6 gave a narrow funnel with 3 clear
+    front-view depth pairs on the tubes)."""
     def vec(p):
         return np.array(burgers_vortex_field(p[0], p[1], p[2]), dtype=np.float64)
 
@@ -1110,7 +1114,7 @@ def _burgers_curves() -> list[tuple[np.ndarray, np.ndarray]]:
         return p[1] > 0.9 or np.hypot(p[0], p[2]) > 1.0
 
     seeds = [(r * np.cos(a), -0.9, r * np.sin(a))
-             for r, n, off in ((0.25, 6, 0.0), (0.6, 8, 0.25)) for a in off + 2.0 * np.pi * np.arange(n) / n]
+             for r, n, off in ((0.35, 6, 0.0), (0.85, 8, 0.25)) for a in off + 2.0 * np.pi * np.arange(n) / n]
     return [_trace(vec, s, 0.02, 600, stop) for s in seeds]
 
 
@@ -1123,9 +1127,9 @@ def _burgers_tasks(case_id: str, title: str, encoding: str, noun: str, challenge
         "forsberg_chen_laidlaw_2009_tasks": {
             "critical_point_detection": "No isolated critical point; vertical vortex core line through the centre (the vortex of syn_stream_surface and syn_vortex_cone_glyphs).",
             "critical_point_classification": "N/A (vortex core line with upward axial flow).",
-            "advection_tracking": f"14 {noun} start on two rings at the bottom (6 inner, 8 outer) and spiral counter-clockwise upward while drifting toward the axis; the inner ones wind about 2 turns, the outer ones about 1.2.",
+            "advection_tracking": f"14 {noun} start on two rings at the bottom (6 inner, 8 outer) and spiral counter-clockwise upward while drifting toward the axis; the inner ones wind about 1.8 turns, the outer ones about 0.8.",
             "swirling_detection": "Counter-clockwise swirl about the vertical axis (seen from above).",
-            "speed_comparison": "The outer ring is fastest (warm) all the way up; the inner ring slows (cooler, bluest at the top) as it closes in on the axis.",
+            "speed_comparison": "The rings swap: near the bottom the inner ring is faster (warmer); going up it slows (bluest at the top) while the outer ring speeds up, so at the top the outer ring is fastest (warm).",
         },
         "depth_occlusion_check": f"The {noun} pass in front of and behind the axis; the front view shows crossing spirals that separate when rotated.",
         "expected_challenge": challenge,
