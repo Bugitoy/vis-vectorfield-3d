@@ -59,6 +59,8 @@ def export() -> dict[str, list[Path]]:
         for png in sorted(folder.glob("*.png")):
             if not ALLOW.match(png.name) or "real_" in png.as_posix():
                 continue
+            if png.stem.split("_", 1)[1] not in CASES:  # only the scenes the README describes
+                continue
             dst = OUT / (Path(sub) if sub else Path("pilot")) / png.with_suffix(".jpg").name
             dst.parent.mkdir(parents=True, exist_ok=True)
             im = Image.open(png).convert("RGB")
