@@ -1,6 +1,7 @@
 # Step 1.4 visual task judgments (read by src/tasks/taxonomy.py).
 # Key: <tag>/<run label>/<case_id>/<task>. Tags: baseline (seed 42 / Meshy run 1; also the Pass 2
-# cases, scored with --set full), cleaned, multiview, settings, noclutter (Step 2.2 oracle cleaning).
+# cases, scored with --set full), cleaned, multiview, settings, noclutter (Step 2.2 oracle cleaning),
+# flat (the encoding grid's inputs rendered with lighting off; sheets in results/figures/ablations/flat/).
 # Levels: pass | degraded | broken (rubric in src/tasks/taxonomy.py). Judged on the multi-view
 # sheets in results/figures/ (and results/figures/ablations/cleaned/), arrow heads on 700 px
 # front renders. Judgments are single-run: seed variation is reported only for measured tasks.
@@ -219,3 +220,20 @@ noclutter/tripo_noclutter/syn_saddle_node_lines_clutter/swirl: {level: pass, rea
 noclutter/meshy_noclutter/syn_saddle_node_lines_clutter/critical_point_detection: {level: degraded, reason: "the front matches the GT, but a flat relief (0.04x), as with the clean and cluttered inputs: front only"}
 noclutter/meshy_noclutter/syn_saddle_node_lines_clutter/critical_point_classification: {level: degraded, reason: "node and saddle shapes match the GT in the front view, but a flat relief (0.04x): front only"}
 noclutter/meshy_noclutter/syn_saddle_node_lines_clutter/swirl: {level: degraded, reason: "no rotation introduced, but a relief: front only"}
+
+# --- Encoding x shading grid (Step 2.2, Dec 9): flat-shaded inputs, same GT ---
+flat/tripo_flat/syn_swirl_vortex/swirl: {level: pass, reason: "top view shows a clean spiral around the core, as with the lit input"}
+flat/tripo_flat/syn_arrow_glyphs/critical_point_detection: {level: pass, reason: "both pole spheres present in the front, 45 deg and back views, with arrows clustered around them; the top view hides them in the flattened band"}
+flat/tripo_flat/syn_arrow_glyphs/critical_point_classification: {level: degraded, reason: "the front view reads correctly (outflow at the source, inflow at the sink, cleaner heads than the lit run's starburst), but off the front the arrows fold into two crossing sheets (a + in the side view; 0.49x vs 0.75x lit), so their 3D directions are invented"}
+flat/tripo_flat/syn_arrow_glyphs/advection: {level: degraded, reason: "source-to-sink arcs readable in the front and back views; the arrows lie in two crossing sheets (side view), so paths in depth cannot be followed"}
+flat/tripo_flat/syn_arrow_glyphs/swirl: {level: pass, reason: "no rotation introduced: reads correctly as no swirl from every view"}
+flat/tripo_flat/syn_dipole_streamtubes/critical_point_detection: {level: pass, reason: "both pole spheres present in every view, with the tubes converging on them"}
+flat/tripo_flat/syn_dipole_streamtubes/critical_point_classification: {level: pass, reason: "tubes leave the orange source and gather into the blue sink in every view, and the poles keep their colours from every side; the cage is shallower than the lit run's (0.61x vs 0.83x) but still 3D in the side and top views"}
+flat/tripo_flat/syn_dipole_streamtubes/swirl: {level: pass, reason: "no rotation introduced: reads correctly as no swirl from every view"}
+flat/tripo_flat/syn_vortex_cone_glyphs/advection: {level: degraded, reason: "a relief (0.04x; lit 0.12x): the 7 layers of cones collapse into one plane, so paths between layers cannot be followed; cone directions readable from the front only"}
+flat/tripo_flat/syn_vortex_cone_glyphs/swirl: {level: degraded, reason: "a relief: the circulation the GT's top view shows is a line here; readable from the front only"}
+# Lit grid scenes new on Dec 9 (single-view baseline)
+baseline/tripo/syn_dipole_lines/critical_point_detection: {level: pass, reason: "both pole spheres present in every view, with the thin lines converging on them"}
+baseline/tripo/syn_dipole_lines/critical_point_classification: {level: pass, reason: "lines leave the orange source and gather into the blue sink in every view; the side and top views match the GT's; like the GT, the lines carry no direction, so source vs sink is read from the pole colours"}
+baseline/tripo/syn_dipole_lines/swirl: {level: pass, reason: "no rotation introduced: reads correctly as no swirl from every view"}
+baseline/tripo/syn_swirl_vortex_lines/swirl: {level: pass, reason: "top view shows a clean spiral around the core, as with the tubes"}

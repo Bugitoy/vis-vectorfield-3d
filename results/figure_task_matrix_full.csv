@@ -71,6 +71,18 @@ syn_saddle_node_lines_clutter,synthetic,baseline,tripo,tripo,single view,advecti
 syn_saddle_node_lines_clutter,synthetic,baseline,tripo,tripo,single view,swirl,degraded,visual,,"no rotation introduced, but flattened: front only",
 syn_saddle_node_lines_clutter,synthetic,baseline,tripo,tripo,single view,speed,degraded,probe + visual override,"speed order front 0.33, rotated 0.19 (pass >= 0.72/0.75); coloured regions kept 71%","line colours follow the GT's order in the front view, but the pattern is shrunk inside the rebuilt frame (the probe's front order of 0.33 reflects that misregistration, not lost colours) and flattened, so speed reads from the front only",
 syn_saddle_node_lines_clutter,synthetic,baseline,tripo,tripo,single view,depth_occlusion,broken,probe,"depth order front 0.28, rotated 0.27 (pass >= 0.66/0.61; reversed < 0.28; relief-flat <= 0.31); thickness 0.34x GT",,broken
+syn_dipole_lines,synthetic,baseline,tripo,tripo,single view,critical_point_detection,pass,visual,,"both pole spheres present in every view, with the thin lines converging on them",
+syn_dipole_lines,synthetic,baseline,tripo,tripo,single view,critical_point_classification,pass,visual,,"lines leave the orange source and gather into the blue sink in every view; the side and top views match the GT's; like the GT, the lines carry no direction, so source vs sink is read from the pole colours",
+syn_dipole_lines,synthetic,baseline,tripo,tripo,single view,advection,pass,measured,20 pieces vs 20 GT tubes (100%); 20 pieces incl. fragments; bloat 1.26x,,pass
+syn_dipole_lines,synthetic,baseline,tripo,tripo,single view,swirl,pass,visual,,no rotation introduced: reads correctly as no swirl from every view,
+syn_dipole_lines,synthetic,baseline,tripo,tripo,single view,speed,degraded,probe,"speed order front 0.87, rotated 0.55 (pass >= 0.68/0.73); coloured regions kept 92%",,degraded
+syn_dipole_lines,synthetic,baseline,tripo,tripo,single view,depth_occlusion,degraded,probe,"depth order front 0.83, rotated 0.43 (pass >= 0.59/0.63; reversed < 0.24; relief-flat <= 0.41); thickness 0.60x GT",,degraded
+syn_swirl_vortex_lines,synthetic,baseline,tripo,tripo,single view,critical_point_detection,n/a,n/a,,no critical point (the vortex core is a line with upward axial flow),
+syn_swirl_vortex_lines,synthetic,baseline,tripo,tripo,single view,critical_point_classification,n/a,n/a,,no critical point (the vortex core is a line with upward axial flow),
+syn_swirl_vortex_lines,synthetic,baseline,tripo,tripo,single view,advection,pass,measured,19 pieces vs 14 GT tubes (136%); 19 pieces incl. fragments; bloat 1.04x,,pass
+syn_swirl_vortex_lines,synthetic,baseline,tripo,tripo,single view,swirl,pass,visual,,"top view shows a clean spiral around the core, as with the tubes",
+syn_swirl_vortex_lines,synthetic,baseline,tripo,tripo,single view,speed,degraded,probe,"speed order front 0.89, rotated 0.75 (pass >= 0.79/0.83); coloured regions kept 95%",,degraded
+syn_swirl_vortex_lines,synthetic,baseline,tripo,tripo,single view,depth_occlusion,degraded,probe,"depth order front 0.82, rotated 0.71 (pass >= 0.78/0.72; reversed < 0.40; relief-flat <= 0.41); thickness 0.95x GT",,degraded
 real_streamlines_vis2010,real,baseline,tripo,tripo,single view,critical_point_detection,n/a,n/a,,"the figure marks no critical point, and there is no ground truth",
 real_streamlines_vis2010,real,baseline,tripo,tripo,single view,critical_point_classification,n/a,n/a,,"the figure marks no critical point, and there is no ground truth",
 real_streamlines_vis2010,real,baseline,tripo,tripo,single view,advection,degraded,visual,,"streamlines separate and traceable in the front and 45 deg views, but the figure's bounding box became a box shell that hides them from the side and back",
@@ -371,3 +383,27 @@ syn_saddle_node_lines_clutter,synthetic,noclutter,meshy_noclutter,meshy,clutter 
 syn_saddle_node_lines_clutter,synthetic,noclutter,meshy_noclutter,meshy,clutter removed,swirl,degraded,visual,,"no rotation introduced, but a relief: front only",
 syn_saddle_node_lines_clutter,synthetic,noclutter,meshy_noclutter,meshy,clutter removed,speed,degraded,probe,"speed order front 0.78, rotated 0.23 (pass >= 0.72/0.75); coloured regions kept 89%",,
 syn_saddle_node_lines_clutter,synthetic,noclutter,meshy_noclutter,meshy,clutter removed,depth_occlusion,broken,probe,"depth order front 0.40, rotated 0.12 (pass >= 0.66/0.61; reversed < 0.28; relief-flat <= 0.31); thickness 0.04x GT",,
+syn_swirl_vortex,synthetic,flat,tripo_flat,tripo,flat shading,critical_point_detection,n/a,n/a,,no critical point (the vortex core is a line with upward axial flow),
+syn_swirl_vortex,synthetic,flat,tripo_flat,tripo,flat shading,critical_point_classification,n/a,n/a,,no critical point (the vortex core is a line with upward axial flow),
+syn_swirl_vortex,synthetic,flat,tripo_flat,tripo,flat shading,advection,pass,measured,12 pieces vs 14 GT tubes (86%); 12 pieces incl. fragments; bloat 0.93x,,
+syn_swirl_vortex,synthetic,flat,tripo_flat,tripo,flat shading,swirl,pass,visual,,"top view shows a clean spiral around the core, as with the lit input",
+syn_swirl_vortex,synthetic,flat,tripo_flat,tripo,flat shading,speed,degraded,probe,"speed order front 0.87, rotated 0.70 (pass >= 0.85/0.85); coloured regions kept 95%",,
+syn_swirl_vortex,synthetic,flat,tripo_flat,tripo,flat shading,depth_occlusion,degraded,probe,"depth order front 0.72, rotated 0.55 (pass >= 0.77/0.73; reversed < 0.38; relief-flat <= 0.43); thickness 0.93x GT",,
+syn_arrow_glyphs,synthetic,flat,tripo_flat,tripo,flat shading,critical_point_detection,pass,visual,,"both pole spheres present in the front, 45 deg and back views, with arrows clustered around them; the top view hides them in the flattened band",
+syn_arrow_glyphs,synthetic,flat,tripo_flat,tripo,flat shading,critical_point_classification,degraded,visual,,"the front view reads correctly (outflow at the source, inflow at the sink, cleaner heads than the lit run's starburst), but off the front the arrows fold into two crossing sheets (a + in the side view; 0.49x vs 0.75x lit), so their 3D directions are invented",
+syn_arrow_glyphs,synthetic,flat,tripo_flat,tripo,flat shading,advection,degraded,visual,,"source-to-sink arcs readable in the front and back views; the arrows lie in two crossing sheets (side view), so paths in depth cannot be followed",
+syn_arrow_glyphs,synthetic,flat,tripo_flat,tripo,flat shading,swirl,pass,visual,,no rotation introduced: reads correctly as no swirl from every view,
+syn_arrow_glyphs,synthetic,flat,tripo_flat,tripo,flat shading,speed,degraded,probe,"speed order front 0.89, rotated 0.44 (pass >= 0.71/0.76); coloured regions kept 94%",,
+syn_arrow_glyphs,synthetic,flat,tripo_flat,tripo,flat shading,depth_occlusion,broken,probe,"depth order front 0.51, rotated 0.35 (pass >= 0.66/0.66; reversed < 0.37; relief-flat <= 0.43); thickness 0.49x GT",,
+syn_dipole_streamtubes,synthetic,flat,tripo_flat,tripo,flat shading,critical_point_detection,pass,visual,,"both pole spheres present in every view, with the tubes converging on them",
+syn_dipole_streamtubes,synthetic,flat,tripo_flat,tripo,flat shading,critical_point_classification,pass,visual,,"tubes leave the orange source and gather into the blue sink in every view, and the poles keep their colours from every side; the cage is shallower than the lit run's (0.61x vs 0.83x) but still 3D in the side and top views",
+syn_dipole_streamtubes,synthetic,flat,tripo_flat,tripo,flat shading,advection,pass,measured,17 pieces vs 20 GT tubes (85%); 17 pieces incl. fragments; bloat 1.16x,,
+syn_dipole_streamtubes,synthetic,flat,tripo_flat,tripo,flat shading,swirl,pass,visual,,no rotation introduced: reads correctly as no swirl from every view,
+syn_dipole_streamtubes,synthetic,flat,tripo_flat,tripo,flat shading,speed,degraded,probe,"speed order front 0.81, rotated 0.47 (pass >= 0.66/0.74); coloured regions kept 91%",,
+syn_dipole_streamtubes,synthetic,flat,tripo_flat,tripo,flat shading,depth_occlusion,degraded,probe,"depth order front 0.67, rotated 0.39 (pass >= 0.56/0.63; reversed < 0.25; relief-flat <= 0.38); thickness 0.61x GT",,
+syn_vortex_cone_glyphs,synthetic,flat,tripo_flat,tripo,flat shading,critical_point_detection,n/a,n/a,,no critical point (the vortex core is a line with upward axial flow),
+syn_vortex_cone_glyphs,synthetic,flat,tripo_flat,tripo,flat shading,critical_point_classification,n/a,n/a,,no critical point (the vortex core is a line with upward axial flow),
+syn_vortex_cone_glyphs,synthetic,flat,tripo_flat,tripo,flat shading,advection,degraded,visual,,"a relief (0.04x; lit 0.12x): the 7 layers of cones collapse into one plane, so paths between layers cannot be followed; cone directions readable from the front only",
+syn_vortex_cone_glyphs,synthetic,flat,tripo_flat,tripo,flat shading,swirl,degraded,visual,,a relief: the circulation the GT's top view shows is a line here; readable from the front only,
+syn_vortex_cone_glyphs,synthetic,flat,tripo_flat,tripo,flat shading,speed,degraded,probe,"speed order front 0.99, rotated 0.40 (pass >= 0.80/0.82); coloured regions kept 100%",,
+syn_vortex_cone_glyphs,synthetic,flat,tripo_flat,tripo,flat shading,depth_occlusion,broken,probe,"depth order front 0.51, rotated 0.24 (pass >= 0.75/0.77; reversed < 0.45; relief-flat <= 0.31); thickness 0.04x GT",,
