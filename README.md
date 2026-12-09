@@ -35,6 +35,7 @@ The generator runners take `--set full` to run all 37 cases.
 * [`results/failure_task_impact.md`](results/failure_task_impact.md): which measured failures (relief, fused or shattered tubes, bloat, reversed depth, lost colour) go with which broken viewer tasks, over every synthetic run in the Pass 2 task matrix, as a table and a heatmap ([`failure_task_heatmap.png`](results/charts/failure_task_heatmap.png)). Cells that the task rubric sets from the same measurement are marked, so they are not read as findings.
 * [`results/charts/`](results/charts/): comparison charts drawn from the tables above. They show task outcomes per model ([`task_outcomes.png`](results/charts/task_outcomes.png)), thickness vs. the ground truth per scene ([`thickness_by_scene.png`](results/charts/thickness_by_scene.png)), four input views vs. one in shape ([`multiview_vs_single.png`](results/charts/multiview_vs_single.png)) and in task outcomes ([`multiview_tasks.png`](results/charts/multiview_tasks.png)), and cleaned vs. raw real figures ([`cleaned_vs_raw.png`](results/charts/cleaned_vs_raw.png)).
 * [`results/similarity_eval_full.md`](results/similarity_eval_full.md): how well DINOv2, SigLIP 2 and their weighted mix find figures with the same encoding, the same 2D/3D type or from a flow paper. Scores are P@5 and mAP against chance, broken down by label, 2D/3D and venue, with a sweep of the mixing weight. The 1,000-figure pilot is in [`similarity_eval_pilot.md`](results/similarity_eval_pilot.md).
+* [`results/similarity_task_alignment.md`](results/similarity_task_alignment.md): whether DINOv2 and SigLIP 2 neighbours support the same viewer tasks as the query figure, over the 367 figures of the real-figure curation pool (259 of them vector-field figures), each labelled for the tasks a viewer could attempt ([`configs/vis30k_task_labels.yaml`](configs/vis30k_task_labels.yaml)). P@5 per task against chance, with 95% intervals from resampling papers, and a chart ([`similarity_task_alignment.png`](results/charts/similarity_task_alignment.png)).
 * [`results/vis30k_label_audit.json`](results/vis30k_label_audit.json): VIS30K label coverage.
 
 ## Repository layout
@@ -96,6 +97,9 @@ uv run python -m src.similarity.extract_embeddings --manifest data/vis30k/manife
 uv run python -m src.similarity.eval_similarity --tag full --include-same-paper
 uv run python -m src.data.curate_real_figures rank --tag full
 uv run python -m src.data.curate_real_figures export --tag full
+# Step 2.3: similarity vs. viewer tasks on the curation pool (labels: configs/vis30k_task_labels.yaml)
+uv run python -m src.similarity.task_alignment sheets   # contact sheets to label from (gitignored)
+uv run python -m src.similarity.task_alignment score
 
 # Pass 2: reconstruction benchmark (17 synthetic scenes + 20 real figures; cases without meshes are skipped)
 uv run python -m src.reconstruct.run_tripo --run --set full
