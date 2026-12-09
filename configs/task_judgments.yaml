@@ -28,7 +28,7 @@ baseline/tripo/syn_arrow_glyphs/critical_point_classification: {level: degraded,
 baseline/meshy/syn_arrow_glyphs/critical_point_classification: {level: degraded, reason: "front view matches the GT closely, including the inflow at the sink; a relief, so front only"}
 baseline/trellis2/syn_arrow_glyphs/critical_point_classification: {level: broken, reason: "a relief, and many arrow heads are garbled into rings, knobs or double cones, so inflow vs. outflow at the poles cannot be read reliably"}
 baseline/hunyuan3d/syn_arrow_glyphs/critical_point_classification: {level: broken, reason: "no glyphs left"}
-baseline/tripo/syn_arrow_glyphs/advection: {level: degraded, reason: "source-to-sink arcs readable in the front view; the arrows' depth directions are invented (novel-view DINOv2 drop 0.26)"}
+baseline/tripo/syn_arrow_glyphs/advection: {level: degraded, reason: "source-to-sink arcs readable in the front view; the arrows' depth directions are invented (novel-view DINOv2 drop 0.11)"}
 baseline/meshy/syn_arrow_glyphs/advection: {level: degraded, reason: "arcs readable, front view only (relief)"}
 baseline/trellis2/syn_arrow_glyphs/advection: {level: degraded, reason: "arc layout readable from the front only (relief), with garbled heads"}
 baseline/hunyuan3d/syn_arrow_glyphs/advection: {level: broken, reason: "no glyphs left"}
