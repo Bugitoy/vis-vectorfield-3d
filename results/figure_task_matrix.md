@@ -15,7 +15,7 @@ Single-view baseline (seed 42; Meshy run 1). A bracket lists a measured cell's l
 | Advection | Pass | Degraded | Degraded | Degraded |
 | Swirl | Pass | Pass | Pass | Degraded |
 | Speed comparison | Degraded | Degraded | Degraded | **Broken** (B/D/B) |
-| Depth/occlusion check | Degraded | Degraded | Degraded (D/B/D) | **Broken** |
+| Depth/occlusion check | Degraded | Degraded | Degraded | **Broken** |
 
 ### syn_curved_stent_flow
 
@@ -78,17 +78,18 @@ Multi-view rows score rotated views only on angle_45 and top (side and back were
 |---|---|---|---|---|---|
 | Tripo v3, multi-view input | syn_swirl_vortex | Advection | Pass | Degraded | 9 pieces vs 14 GT tubes (64%); 9 pieces incl. fragments; bloat 0.94x |
 | Tripo v3, multi-view input | syn_swirl_vortex | Speed comparison | Degraded | Pass | speed order front 0.87, rotated 0.99 (pass >= 0.85/0.87); coloured regions kept 95% |
-| Tripo v3, multi-view input | syn_swirl_vortex | Depth/occlusion check | Degraded | Pass | depth order front 0.86, rotated 1.00 (pass >= 0.77/0.70; reversed < 0.57; relief-flat <= 0.25); thickness 0.97x GT |
+| Tripo v3, multi-view input | syn_swirl_vortex | Depth/occlusion check | Degraded | Pass | depth order front 0.86, rotated 1.00 (pass >= 0.77/0.70; reversed < 0.38; relief-flat <= 0.25); thickness 0.97x GT |
 | Tripo v3, multi-view input | syn_curved_stent_flow | Speed comparison | Degraded | Pass | speed order front 0.76, rotated 0.96 (pass >= 0.75/0.81); coloured regions kept 91% |
 | Tripo v3, multi-view input | syn_arrow_glyphs | CP classification | Degraded | Pass | outflow at the source and inflow at the sink readable in the unseen 45 deg view; heads clean |
 | Tripo v3, multi-view input | syn_arrow_glyphs | Advection | Degraded | Pass | source-to-sink arcs readable in the unseen 45 deg view |
 | Tripo v3, multi-view input | syn_arrow_glyphs | Speed comparison | Degraded | Pass | speed order front 0.88, rotated 0.80 (pass >= 0.71/0.74); coloured regions kept 96% |
-| Tripo v3, multi-view input | syn_arrow_glyphs | Depth/occlusion check | Degraded | Pass | depth order front 0.80, rotated 0.79 (pass >= 0.66/0.68; reversed < 0.51; relief-flat <= 0.40); thickness 1.04x GT |
-| Hunyuan3D-2.1, no background removal | syn_curved_stent_flow | Depth/occlusion check | Pass | Degraded | depth order front 0.66, rotated 0.77 (pass >= 0.85/0.82; reversed < 0.40; relief-flat <= 0.63); thickness 0.93x GT |
+| Tripo v3, multi-view input | syn_arrow_glyphs | Depth/occlusion check | Degraded | Pass | depth order front 0.80, rotated 0.79 (pass >= 0.66/0.68; reversed < 0.37; relief-flat <= 0.40); thickness 1.04x GT |
+| Hunyuan3D-2.1, no background removal | syn_curved_stent_flow | Depth/occlusion check | Pass | Degraded | depth order front 0.66, rotated 0.77 (pass >= 0.85/0.82; reversed < 0.23; relief-flat <= 0.63); thickness 0.93x GT |
 | Hunyuan3D-2.1, no background removal | syn_arrow_glyphs | CP detection | **Broken** | Degraded | glyphs and both pole spheres are back, but the source sphere turned blue (the source/sink colour cue is lost) and the sink is buried in tangled red fragments |
 | Hunyuan3D-2.1, no background removal | syn_arrow_glyphs | CP classification | **Broken** | Degraded | far-field arrows point the right way; next to the sink the glyphs break into tangled fragments |
 | Hunyuan3D-2.1, no background removal | syn_arrow_glyphs | Advection | **Broken** | Degraded | arc layout readable away from the sink; tangled fragments around it |
 | Hunyuan3D-2.1, no background removal | syn_arrow_glyphs | Swirl | **Broken** | Pass | no rotation introduced |
+| Hunyuan3D-2.1, no background removal | syn_arrow_glyphs | Depth/occlusion check | **Broken** | Degraded | depth order front 0.47, rotated 0.44 (pass >= 0.66/0.66; reversed < 0.37; relief-flat <= 0.43); thickness 0.76x GT |
 | Tripo v3, cleaned input | real_streamlines_vis2010 | Advection | Degraded | Pass | 80 separate streamtubes, traceable from all 5 views; the box shell is gone |
 | Tripo v3, cleaned input | real_streamlines_vis2010 | Depth/occlusion check | Degraded | Pass | streamtubes spread in depth (0.46) and separate when rotated |
 | Meshy 7.5, cleaned input | real_streamlines_vis2010 | Advection | **Broken** | Degraded | streamlines rebuilt as a flat relief (thickness 0.02): front view only |
@@ -118,3 +119,4 @@ _Only cells whose level changed are listed._
 * Probe accuracy depends on alignment; the pass bar is a perfect shape with a 10° pose error, so a reconstruction is never penalized for less error than that.
 * The stent's front view gives few clearly-different pairs (17 speed, 22 depth), so its probe cells are noisy (see the seed brackets).
 * Visual judgments are single-run and by one rater; real-figure judgments rate readability, not correctness.
+* The depth reversal cut was refined after the Pass 2 results (Dec 8): a front-view depth order below every 10°-off copy now also has to sit closer to a depth-mirrored copy than to them. Three runs moved from Broken to Degraded: Tripo's spiral saddle (front 0.57 vs. mirror 0.23; rotated views pass at 0.79), Hunyuan3D without background removal on the arrows (front 0.47 vs. mirror 0.19) and TRELLIS.2 seed 43 on the vortex (front 0.57 vs. mirror 0.15; it only enters a seed bracket). Real reversals (e.g. Hunyuan3D's vortex, 0.27) are unchanged.

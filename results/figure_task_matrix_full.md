@@ -15,7 +15,7 @@ Single-view runs (seed 42; Meshy run 1). TRELLIS.2 and Hunyuan3D have run only t
 | Advection | Pass | Degraded | Degraded | Degraded |
 | Swirl | Pass | Pass | Pass | Degraded |
 | Speed comparison | Degraded | Degraded | Degraded | **Broken** (B/D/B) |
-| Depth/occlusion check | Degraded | Degraded | Degraded (D/B/D) | **Broken** |
+| Depth/occlusion check | Degraded | Degraded | Degraded | **Broken** |
 
 ### syn_curved_stent_flow
 
@@ -103,7 +103,7 @@ Single-view runs (seed 42; Meshy run 1). TRELLIS.2 and Hunyuan3D have run only t
 | Advection | Pass | Pass | – | – |
 | Swirl | Pass | Pass | – | – |
 | Speed comparison | Degraded | Pass | – | – |
-| Depth/occlusion check | **Broken** | Pass | – | – |
+| Depth/occlusion check | Degraded | Pass | – | – |
 
 ### syn_lorenz_tangle
 
@@ -164,7 +164,7 @@ Single-view runs (seed 42; Meshy run 1). TRELLIS.2 and Hunyuan3D have run only t
 
 | Model | Cases | Pass | Degraded | Broken |
 |---|---|---|---|---|
-| Tripo v3 | 14 | 24 | 36 | 5 |
+| Tripo v3 | 14 | 24 | 37 | 4 |
 | Meshy 7.5 | 14 | 13 | 43 | 9 |
 | TRELLIS.2 | 5 | 2 | 9 | 8 |
 | Hunyuan3D-2.1 | 5 | 3 | 5 | 11 |
@@ -173,7 +173,7 @@ Single-view runs (seed 42; Meshy run 1). TRELLIS.2 and Hunyuan3D have run only t
 
 | Model | Cases | Pass | Degraded | Broken |
 |---|---|---|---|---|
-| Tripo v3 | 9 | 18 | 24 | 4 |
+| Tripo v3 | 9 | 18 | 25 | 3 |
 | Meshy 7.5 | 9 | 12 | 29 | 5 |
 
 ## Same field, different encoding
@@ -199,7 +199,7 @@ The cluttered inputs add a bounding box or frame, axes, a colour bar and a panel
 | Tripo v3 | syn_saddle_node_lines_clutter | CP classification | Pass | Degraded | node and saddle shapes readable from the front only: the lines are flattened (0.34x) and hidden behind the rebuilt colour bar from the side |
 | Tripo v3 | syn_saddle_node_lines_clutter | Swirl | Pass | Degraded | no rotation introduced, but flattened: front only |
 | Tripo v3 | syn_saddle_node_lines_clutter | Speed comparison | Pass | Degraded | line colours follow the GT's order in the front view, but the pattern is shrunk inside the rebuilt frame (the probe's front order of 0.33 reflects that misregistration, not lost colours) and flattened, so speed reads from the front only |
-| Tripo v3 | syn_saddle_node_lines_clutter | Depth/occlusion check | Degraded | **Broken** | depth order front 0.28, rotated 0.27 (pass >= 0.66/0.61; reversed < 0.48; relief-flat <= 0.31); thickness 0.34x GT |
+| Tripo v3 | syn_saddle_node_lines_clutter | Depth/occlusion check | Degraded | **Broken** | depth order front 0.28, rotated 0.27 (pass >= 0.66/0.61; reversed < 0.28; relief-flat <= 0.31); thickness 0.34x GT |
 
 _Only cells whose level changed are listed; 15 other applicable cells are unchanged._
 
@@ -231,7 +231,7 @@ _Only cells whose level changed are listed; 15 other applicable cells are unchan
 * Probe accuracy depends on alignment; the pass bar is a perfect shape with a 10° pose error, so a reconstruction is never penalized for less error than that.
 * The stent's front view gives few clearly-different pairs (17 speed, 22 depth), so its probe cells are noisy (see the seed brackets).
 * Visual judgments are single-run and by one rater; real-figure judgments rate readability, not correctness.
+* The depth reversal cut was refined after the Pass 2 results (Dec 8): a front-view depth order below every 10°-off copy now also has to sit closer to a depth-mirrored copy than to them. Three runs moved from Broken to Degraded: Tripo's spiral saddle (front 0.57 vs. mirror 0.23; rotated views pass at 0.79), Hunyuan3D without background removal on the arrows (front 0.47 vs. mirror 0.19) and TRELLIS.2 seed 43 on the vortex (front 0.57 vs. mirror 0.15; it only enters a seed bracket). Real reversals (e.g. Hunyuan3D's vortex, 0.27) are unchanged.
 * The depth probe cannot tell the cone-glyph lattice from its depth mirror (a mirrored copy keeps 0.93 front depth order), so depth on the cone glyphs is decided by thickness.
 * Tripo's mesh of the cluttered saddle-node lines is posed by hand (`configs/alignment_overrides.json`): the frame it built dominates voxel IoU, which laid the figure flat. Its speed and advection cells are visual overrides, because the probe and the piece count score the frame and colour bar, not the lines.
 * The Lorenz figure marks no critical point; its CP cells judge the two lobe centres (spiral foci), seen as the eyes of the loops.
-* Tripo's spiral-saddle depth is Broken by the reversal rule on a narrow margin: front depth order 0.57 against a cut of 0.60, while a depth-mirrored copy scores 0.23 and its rotated views pass (0.79). Its equatorial rings tilt differently in depth (see the side view), so the front-view order is near chance rather than mirrored. The rule is kept as calibrated in Step 1.4.

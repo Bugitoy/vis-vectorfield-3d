@@ -22,7 +22,8 @@ How each cell is decided (`basis` column):
             than B?" for many point pairs, with the GT render as the answer key. Thresholds come
             from its calibration on the GT itself: pass = within 0.05 of a perfect shape with a
             10 deg pose error (front view AND rotated views); depth broken = reversed (front-view
-            order below every 10 deg-perturbed copy) or as flat as a 10% relief in rotated views, or
+            order below every 10 deg-perturbed copy AND closer to a depth-mirrored copy than to
+            them, i.e. under the midpoint) or as flat as a 10% relief in rotated views, or
             thickness < 0.35x GT; speed broken = front-view order < 0.60 or < 50% of the coloured
             regions kept.
   measured  advection on the tube and line scenes, from piece counts (src/eval/evaluate_3d.py): pass = 75-150%
@@ -204,12 +205,13 @@ def _mean(row: pd.Series | pd.DataFrame, kind: str, views: list[str]):
 
 def probe_refs(cal: pd.DataFrame, case_id: str, novel: list[str]) -> dict:
     c = cal[cal["case_id"] == case_id]
-    pose, relief = c[c["ref"] == "pose_error_10deg"], c[c["ref"] == "relief_10pct"]
+    pose, relief, mirror = (c[c["ref"] == r] for r in ("pose_error_10deg", "relief_10pct", "depth_mirror"))
     return {
         "speed_front": float(pose["speed_acc_front_0"].mean()),
         "speed_novel": float(_mean(pose, "speed", novel).mean()),
         "depth_front": float(pose["depth_acc_front_0"].mean()),
         "depth_front_min": float(pose["depth_acc_front_0"].min()),
+        "depth_front_mirror": float(mirror["depth_acc_front_0"].mean()),
         "depth_novel": float(_mean(pose, "depth", novel).mean()),
         "depth_novel_relief": float(_mean(relief, "depth", novel).mean()),
     }
@@ -228,7 +230,9 @@ def speed_level(p: pd.Series, ref: dict, novel: list[str]) -> tuple[str, str]:
 def depth_level(p: pd.Series, ref: dict, novel: list[str], thickness: float) -> tuple[str, str]:
     f, n = float(p["depth_acc_front_0"]), float(_mean(p, "depth", novel))
     pf, pn = ref["depth_front"] - PASS_MARGIN, ref["depth_novel"] - PASS_MARGIN
-    rev, flat = ref["depth_front_min"] - PASS_MARGIN, ref["depth_novel_relief"] + PASS_MARGIN
+    # Reversed = below every 10 deg-off copy and nearer the depth mirror than them (refined Dec 8, after Pass 2)
+    rev = min(ref["depth_front_min"] - PASS_MARGIN, (ref["depth_front_min"] + ref["depth_front_mirror"]) / 2)
+    flat = ref["depth_novel_relief"] + PASS_MARGIN
     ev = (f"depth order front {f:.2f}, rotated {n:.2f} (pass >= {pf:.2f}/{pn:.2f}; reversed < {rev:.2f}; "
           f"relief-flat <= {flat:.2f}); thickness {thickness:.2f}x GT")
     if f < rev or n <= flat or thickness < RELIEF_THICKNESS:
@@ -475,7 +479,12 @@ def render_markdown(df: pd.DataFrame, case_set: str = "pilot") -> str:
            "reconstruction is never penalized for less error than that.",
            "* The stent's front view gives few clearly-different pairs (17 speed, 22 depth), so its probe cells are noisy "
            "(see the seed brackets).",
-           "* Visual judgments are single-run and by one rater; real-figure judgments rate readability, not correctness."]
+           "* Visual judgments are single-run and by one rater; real-figure judgments rate readability, not correctness.",
+           "* The depth reversal cut was refined after the Pass 2 results (Dec 8): a front-view depth order below every "
+           "10°-off copy now also has to sit closer to a depth-mirrored copy than to them. Three runs moved from Broken to "
+           "Degraded: Tripo's spiral saddle (front 0.57 vs. mirror 0.23; rotated views pass at 0.79), Hunyuan3D without "
+           "background removal on the arrows (front 0.47 vs. mirror 0.19) and TRELLIS.2 seed 43 on the vortex (front 0.57 "
+           "vs. mirror 0.15; it only enters a seed bracket). Real reversals (e.g. Hunyuan3D's vortex, 0.27) are unchanged."]
     if full:
         md += ["* The depth probe cannot tell the cone-glyph lattice from its depth mirror (a mirrored copy keeps 0.93 "
                "front depth order), so depth on the cone glyphs is decided by thickness.",
@@ -483,11 +492,7 @@ def render_markdown(df: pd.DataFrame, case_set: str = "pilot") -> str:
                "frame it built dominates voxel IoU, which laid the figure flat. Its speed and advection cells are visual "
                "overrides, because the probe and the piece count score the frame and colour bar, not the lines.",
                "* The Lorenz figure marks no critical point; its CP cells judge the two lobe centres (spiral foci), seen as "
-               "the eyes of the loops.",
-               "* Tripo's spiral-saddle depth is Broken by the reversal rule on a narrow margin: front depth order 0.57 against "
-               "a cut of 0.60, while a depth-mirrored copy scores 0.23 and its rotated views pass (0.79). Its equatorial "
-               "rings tilt differently in depth (see the side view), so the front-view order is near chance rather than "
-               "mirrored. The rule is kept as calibrated in Step 1.4."]
+               "the eyes of the loops."]
     md.append("")
     return "\n".join(md)
 
