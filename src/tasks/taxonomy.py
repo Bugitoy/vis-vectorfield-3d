@@ -169,6 +169,9 @@ SEED_LABELS = {
     "trellis2": ["trellis2_s43", "trellis2_s44"],
     "hunyuan3d": ["hunyuan3d_s43", "hunyuan3d_s44"],
 }
+VARIANT_SEED_LABELS = {  # a variant's seed 43/44 runs, kept in that variant's own eval CSV (same tag)
+    "tripo_flat": ["tripo_flat_s43", "tripo_flat_s44"],
+}
 NOVEL = ["angle_45", "side_90", "back_180", "top"]
 UNSEEN_IN_MV = ["angle_45", "top"]  # side_90 and back_180 were inputs in multi-view mode
 
@@ -344,6 +347,13 @@ def main(case_set: str = "pilot") -> None:
                             if es is not None:
                                 lv.append(score_measured(task, basis, es, probe_row("seeds", s, case_id), ref, novel)[0])
                         seed_levels = "/".join(lv)
+                    elif not j and any(eval_row(tag, s, case_id) is not None for s in VARIANT_SEED_LABELS.get(label, [])):
+                        lv = [level]
+                        for s in VARIANT_SEED_LABELS[label]:
+                            es = eval_row(tag, s, case_id)
+                            if es is not None:
+                                lv.append(score_measured(task, basis, es, probe_row(tag, s, case_id), ref, novel)[0])
+                        seed_levels = "/".join(lv)
                 else:
                     j = judg.get(f"{tag}/{label}/{case_id}/{task}")
                     if j is None:
@@ -465,12 +475,19 @@ def _grid_section(df: pd.DataFrame, base: pd.DataFrame, models: list[str]) -> li
     flat = df[df["tag"] == "flat"]
     if not (set(base["case_id"]) | set(flat["case_id"])) & set(CUE_GRID.values()):
         return []
-    evals = {t: pd.read_csv(FULL_EVAL_CSVS[t]) for t in ("baseline", "flat") if FULL_EVAL_CSVS[t].exists()}
+    evals = {t: pd.read_csv(FULL_EVAL_CSVS[t]) for t in ("baseline", "seeds", "flat") if FULL_EVAL_CSVS[t].exists()}
 
-    def thick(tag: str, label: str, case_id: str) -> str:
+    def one_thick(tag: str, label: str, case_id: str) -> float | None:
         e = evals.get(tag)
         hit = None if e is None else e[(e["model"] == label) & (e["case_id"] == case_id)]
-        return "–" if hit is None or hit.empty else f"{float(hit.iloc[0]['thickness_vs_gt']):.2f}x"
+        return None if hit is None or hit.empty else float(hit.iloc[0]["thickness_vs_gt"])
+
+    def thick(tag: str, label: str, case_id: str, seed_tag: str, seeds: list[str]) -> str:
+        t = one_thick(tag, label, case_id)
+        if t is None:
+            return "–"
+        more = [x for x in (one_thick(seed_tag, s, case_id) for s in seeds) if x is not None]
+        return f"{t:.2f}x" + (f" ({', '.join(f'{x:.2f}' for x in more)})" if more else "")
 
     def summary(sub: pd.DataFrame) -> tuple[str, str]:
         if sub.empty:
@@ -482,7 +499,8 @@ def _grid_section(df: pd.DataFrame, base: pd.DataFrame, models: list[str]) -> li
           "Three fields, each drawn as thin lines (tubes of radius 0.008), tubes and glyphs "
           "(`vector_fields.CUE_GRID`); lines and tubes on one field follow the same traced curves. *Flat* is the same "
           "render with lighting off (`src/benchmark/render_shading_inputs.py`), scored against the same GT. Counts are "
-          "Pass/Degraded/Broken over each run's applicable cells; – = not run yet.", "",
+          "Pass/Degraded/Broken over each run's applicable cells; – = not run yet. Thickness is seed 42 (Meshy run 1), "
+          "with seeds 43 and 44 in brackets where they were run.", "",
           "| Field | Encoding | Case | Model | Lit P/D/B | Lit depth | Lit thickness | Flat P/D/B | Flat depth | Flat thickness |",
           "|---|---|---|---|---|---|---|---|---|---|"]
     for (field, enc), cid in CUE_GRID.items():
@@ -492,8 +510,8 @@ def _grid_section(df: pd.DataFrame, base: pd.DataFrame, models: list[str]) -> li
             if lit.empty and fl.empty:
                 continue
             (lp, ld), (fp, fd) = summary(lit), summary(fl)
-            md.append(f"| {field} | {enc} | {cid} | {MODEL_TXT.get(m, m)} | {lp} | {ld} | {thick('baseline', m, cid)} | "
-                      f"{fp} | {fd} | {thick('flat', f'{m}_flat', cid)} |")
+            md.append(f"| {field} | {enc} | {cid} | {MODEL_TXT.get(m, m)} | {lp} | {ld} | {thick('baseline', m, cid, 'seeds', SEED_LABELS.get(m, []))} | "
+                      f"{fp} | {fd} | {thick('flat', f'{m}_flat', cid, 'flat', VARIANT_SEED_LABELS.get(f'{m}_flat', []))} |")
     if not flat.empty:
         pairs = _paired(flat, base)
         md += ["", "### Flat vs. lit, cells scored in both runs", "",

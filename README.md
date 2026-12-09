@@ -9,7 +9,7 @@ This repository benchmarks four generators (Tripo v3, Meshy 7.5, TRELLIS.2, Huny
 3. **Similarity search.** DINOv2 and SigLIP 2 embeddings to find vector-field figures in VIS30K by image, text or both.
 
 **Status:** pilot (Pass 1) complete: three synthetic scenes and two real figures, with run-to-run spread, multi-view input, cleaned input and generator-setting experiments. Pass 2 has started. The similarity search now covers all 35,093 VIS30K figures, and 20 real 3D vector-field figures have been chosen for the full benchmark ([`configs/real_figures.yaml`](configs/real_figures.yaml)). The synthetic suite has grown to 17 scenes ([`src/benchmark/vector_fields.py`](src/benchmark/vector_fields.py)):
-* three fields (a dipole, a swirling vortex and a Burgers vortex), each drawn as thin lines, tubes and glyphs, plus stream ribbons and a stream surface. Each input of that 3 × 3 grid also has a flat-shaded copy (lighting off) on the same ground truth, so shading can be tested on its own. So far Tripo has run the lit dipole and swirl-vortex lines and the flat copies of four cells that already had lit runs;
+* three fields (a dipole, a swirling vortex and a Burgers vortex), each drawn as thin lines, tubes and glyphs, plus stream ribbons and a stream surface. Each input of that 3 × 3 grid also has a flat-shaded copy (lighting off) on the same ground truth, so shading can be tested on its own. So far Tripo has run the lit dipole and swirl-vortex lines and the flat copies of four cells that already had lit runs (the flat arrows at three seeds);
 * critical points;
 * thin-line scenes;
 * two copies of earlier scenes whose input images add paper-figure clutter (box, axes, colour bar, panel label).
@@ -125,6 +125,9 @@ uv run python -m src.benchmark.render_shading_inputs
 uv run python -m src.reconstruct.run_tripo --run --set full --input-dir data/ablations/flat_inputs --out-dir data/ablations/flat/tripo
 uv run python -m src.reconstruct.run_meshy --set full --input-dir data/ablations/flat_inputs --out-dir data/ablations/flat/meshy
 uv run python -m src.eval.evaluate_3d --set full --input-dir data/ablations/flat_inputs --runs tripo_flat=data/ablations/flat/tripo meshy_flat=data/ablations/flat/meshy --tag flat
+# Flat seeds 43 and 44 on the arrows; the taxonomy brackets them with tripo_flat (VARIANT_SEED_LABELS)
+uv run python -m src.reconstruct.run_tripo --run --set full --case syn_arrow_glyphs --seed 43 --input-dir data/ablations/flat_inputs --out-dir data/ablations/flat_seed43/tripo
+uv run python -m src.eval.evaluate_3d --set full --cases syn_arrow_glyphs --input-dir data/ablations/flat_inputs --runs tripo_flat_s43=data/ablations/flat_seed43/tripo tripo_flat_s44=data/ablations/flat_seed44/tripo --tag flat
 ```
 
 Each runner's docstring lists its options for seeds, multi-view input and output folders used by the Step 1.3b experiments.

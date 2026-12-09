@@ -292,22 +292,22 @@ _Only cells whose level changed are listed; 15 other compared cells are unchange
 
 ## Encoding × shading grid
 
-Three fields, each drawn as thin lines (tubes of radius 0.008), tubes and glyphs (`vector_fields.CUE_GRID`); lines and tubes on one field follow the same traced curves. *Flat* is the same render with lighting off (`src/benchmark/render_shading_inputs.py`), scored against the same GT. Counts are Pass/Degraded/Broken over each run's applicable cells; – = not run yet.
+Three fields, each drawn as thin lines (tubes of radius 0.008), tubes and glyphs (`vector_fields.CUE_GRID`); lines and tubes on one field follow the same traced curves. *Flat* is the same render with lighting off (`src/benchmark/render_shading_inputs.py`), scored against the same GT. Counts are Pass/Degraded/Broken over each run's applicable cells; – = not run yet. Thickness is seed 42 (Meshy run 1), with seeds 43 and 44 in brackets where they were run.
 
 | Field | Encoding | Case | Model | Lit P/D/B | Lit depth | Lit thickness | Flat P/D/B | Flat depth | Flat thickness |
 |---|---|---|---|---|---|---|---|---|---|
 | dipole | lines | syn_dipole_lines | Tripo v3 | 4/2/0 | Degraded | 0.60x | – | – | – |
 | dipole | tubes | syn_dipole_streamtubes | Tripo v3 | 5/1/0 | Pass | 0.83x | 4/2/0 | Degraded | 0.61x |
 | dipole | tubes | syn_dipole_streamtubes | Meshy 7.5 | 0/5/1 | **Broken** | 0.34x | – | – | – |
-| dipole | glyphs | syn_arrow_glyphs | Tripo v3 | 2/4/0 | Degraded | 0.75x | 2/3/1 | **Broken** | 0.49x |
-| dipole | glyphs | syn_arrow_glyphs | Meshy 7.5 | 0/5/1 | **Broken** | 0.22x | – | – | – |
-| dipole | glyphs | syn_arrow_glyphs | TRELLIS.2 | 0/3/3 | **Broken** | 0.16x | – | – | – |
-| dipole | glyphs | syn_arrow_glyphs | Hunyuan3D-2.1 | 0/0/6 | **Broken** | 0.17x | – | – | – |
+| dipole | glyphs | syn_arrow_glyphs | Tripo v3 | 2/4/0 | Degraded | 0.75x (0.73, 0.57) | 2/3/1 | **Broken** | 0.49x (0.43, 0.18) |
+| dipole | glyphs | syn_arrow_glyphs | Meshy 7.5 | 0/5/1 | **Broken** | 0.22x (0.13, 0.25) | – | – | – |
+| dipole | glyphs | syn_arrow_glyphs | TRELLIS.2 | 0/3/3 | **Broken** | 0.16x (0.89, 0.23) | – | – | – |
+| dipole | glyphs | syn_arrow_glyphs | Hunyuan3D-2.1 | 0/0/6 | **Broken** | 0.17x (0.06, 0.07) | – | – | – |
 | swirl vortex | lines | syn_swirl_vortex_lines | Tripo v3 | 2/2/0 | Degraded | 0.95x | – | – | – |
-| swirl vortex | tubes | syn_swirl_vortex | Tripo v3 | 2/2/0 | Degraded | 0.97x | 2/2/0 | Degraded | 0.93x |
-| swirl vortex | tubes | syn_swirl_vortex | Meshy 7.5 | 1/3/0 | Degraded | 0.92x | – | – | – |
-| swirl vortex | tubes | syn_swirl_vortex | TRELLIS.2 | 1/3/0 | Degraded | 1.13x | – | – | – |
-| swirl vortex | tubes | syn_swirl_vortex | Hunyuan3D-2.1 | 0/2/2 | **Broken** | 0.81x | – | – | – |
+| swirl vortex | tubes | syn_swirl_vortex | Tripo v3 | 2/2/0 | Degraded | 0.97x (0.95, 0.95) | 2/2/0 | Degraded | 0.93x |
+| swirl vortex | tubes | syn_swirl_vortex | Meshy 7.5 | 1/3/0 | Degraded | 0.92x (0.93, 0.87) | – | – | – |
+| swirl vortex | tubes | syn_swirl_vortex | TRELLIS.2 | 1/3/0 | Degraded | 1.13x (1.03, 1.12) | – | – | – |
+| swirl vortex | tubes | syn_swirl_vortex | Hunyuan3D-2.1 | 0/2/2 | **Broken** | 0.81x (0.85, 0.91) | – | – | – |
 | Burgers vortex | glyphs | syn_vortex_cone_glyphs | Tripo v3 | 0/3/1 | **Broken** | 0.12x | 0/3/1 | **Broken** | 0.04x |
 | Burgers vortex | glyphs | syn_vortex_cone_glyphs | Meshy 7.5 | 0/3/1 | **Broken** | 0.04x | – | – | – |
 
