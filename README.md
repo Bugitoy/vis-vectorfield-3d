@@ -26,6 +26,7 @@ The generator runners take `--set full` to run all 37 cases.
 
 ## Results
 
+* [`REPORT.md`](REPORT.md): the research report. It answers the research question by figure property (encoding, depth cues, clutter, views), reviews the study's validity with Munzner's nested model, and lists limitations and next steps.
 * [`results/3d_eval_metrics.csv`](results/3d_eval_metrics.csv): per-reconstruction metrics (alignment, thickness, bloat, pieces, voxel IoU, DINOv2/SigLIP 2 similarity per view).
 * [`results/3d_eval_full.csv`](results/3d_eval_full.csv): the same metrics on the Pass 2 benchmark, for the cases reconstructed so far (the first 12 synthetic scenes with Tripo and Meshy, plus two of the new line scenes with Tripo; the pilot cases with all four generators).
 * [`results/ablations/step1_3b_summary.md`](results/ablations/step1_3b_summary.md): run-to-run spread, multi-view vs. single-view, cleaned vs. raw input, generator settings (pilot cases).
