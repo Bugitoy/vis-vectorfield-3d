@@ -15,8 +15,8 @@ syn_arrow_glyphs,synthetic,baseline,tripo,tripo,single view,critical_point_detec
 syn_arrow_glyphs,synthetic,baseline,tripo,tripo,single view,critical_point_classification,degraded,visual,,"far-field arrows point the right way (out of the source, into the sink), but next to the sink the shafts form a starburst whose head direction cannot be read, and the arrows' 3D directions are invented",
 syn_arrow_glyphs,synthetic,baseline,tripo,tripo,single view,advection,degraded,visual,,source-to-sink arcs readable in the front view; the arrows' depth directions are invented (novel-view DINOv2 drop 0.26),
 syn_arrow_glyphs,synthetic,baseline,tripo,tripo,single view,swirl,pass,visual,,no rotation introduced: reads correctly as no swirl from every view,
-syn_arrow_glyphs,synthetic,baseline,tripo,tripo,single view,speed,degraded,probe,"speed order front 0.68, rotated 0.52 (pass >= 0.71/0.76); coloured regions kept 84%",,degraded/broken/degraded
-syn_arrow_glyphs,synthetic,baseline,tripo,tripo,single view,depth_occlusion,degraded,probe,"depth order front 0.52, rotated 0.51 (pass >= 0.66/0.66; reversed < 0.51; relief-flat <= 0.43); thickness 0.75x GT",,degraded/broken/degraded
+syn_arrow_glyphs,synthetic,baseline,tripo,tripo,single view,speed,degraded,probe,"speed order front 0.88, rotated 0.42 (pass >= 0.71/0.76); coloured regions kept 98%",,degraded/degraded/degraded
+syn_arrow_glyphs,synthetic,baseline,tripo,tripo,single view,depth_occlusion,degraded,probe,"depth order front 0.77, rotated 0.43 (pass >= 0.66/0.66; reversed < 0.51; relief-flat <= 0.43); thickness 0.75x GT",,degraded/degraded/broken
 real_streamlines_vis2010,real,baseline,tripo,tripo,single view,critical_point_detection,n/a,n/a,,"the figure marks no critical point, and there is no ground truth",
 real_streamlines_vis2010,real,baseline,tripo,tripo,single view,critical_point_classification,n/a,n/a,,"the figure marks no critical point, and there is no ground truth",
 real_streamlines_vis2010,real,baseline,tripo,tripo,single view,advection,degraded,visual,,"streamlines separate and traceable in the front and 45 deg views, but the figure's bounding box became a box shell that hides them from the side and back",
@@ -39,8 +39,8 @@ syn_curved_stent_flow,synthetic,baseline,meshy,meshy,single view,critical_point_
 syn_curved_stent_flow,synthetic,baseline,meshy,meshy,single view,critical_point_classification,n/a,n/a,,no critical point (smooth axial flow through the vessel),
 syn_curved_stent_flow,synthetic,baseline,meshy,meshy,single view,advection,degraded,measured,1 pieces vs 20 GT tubes (5%); 11 pieces incl. fragments; bloat 0.99x,,degraded/degraded/degraded
 syn_curved_stent_flow,synthetic,baseline,meshy,meshy,single view,swirl,degraded,visual,,helix squashed (thickness 0.59x): tubes look nearly parallel from the top,
-syn_curved_stent_flow,synthetic,baseline,meshy,meshy,single view,speed,degraded,probe,"speed order front 0.76, rotated 0.58 (pass >= 0.75/0.80); coloured regions kept 91%",,degraded/degraded/degraded
-syn_curved_stent_flow,synthetic,baseline,meshy,meshy,single view,depth_occlusion,degraded,probe,"depth order front 0.89, rotated 0.64 (pass >= 0.85/0.82; reversed < 0.40; relief-flat <= 0.63); thickness 0.59x GT",,degraded/degraded/degraded
+syn_curved_stent_flow,synthetic,baseline,meshy,meshy,single view,speed,degraded,probe,"speed order front 0.76, rotated 0.53 (pass >= 0.75/0.80); coloured regions kept 91%",,degraded/degraded/degraded
+syn_curved_stent_flow,synthetic,baseline,meshy,meshy,single view,depth_occlusion,degraded,probe,"depth order front 0.91, rotated 0.67 (pass >= 0.85/0.82; reversed < 0.40; relief-flat <= 0.63); thickness 0.59x GT",,degraded/degraded/degraded
 syn_arrow_glyphs,synthetic,baseline,meshy,meshy,single view,critical_point_detection,degraded,visual,,"both poles present, but a relief: readable from the front only",
 syn_arrow_glyphs,synthetic,baseline,meshy,meshy,single view,critical_point_classification,degraded,visual,,"front view matches the GT closely, including the inflow at the sink; a relief, so front only",
 syn_arrow_glyphs,synthetic,baseline,meshy,meshy,single view,advection,degraded,visual,,"arcs readable, front view only (relief)",
@@ -61,16 +61,16 @@ real_flow_loops_vis2009,real,baseline,meshy,meshy,single view,speed,n/a,n/a,,no 
 real_flow_loops_vis2009,real,baseline,meshy,meshy,single view,depth_occlusion,broken,visual,,paper-flat (0.04),
 syn_swirl_vortex,synthetic,baseline,trellis2,trellis2,single view,critical_point_detection,n/a,n/a,,no critical point (the vortex core is a line with upward axial flow),
 syn_swirl_vortex,synthetic,baseline,trellis2,trellis2,single view,critical_point_classification,n/a,n/a,,no critical point (the vortex core is a line with upward axial flow),
-syn_swirl_vortex,synthetic,baseline,trellis2,trellis2,single view,advection,degraded,measured,17 pieces vs 14 GT tubes (121%); 1897 pieces incl. fragments; bloat 0.91x,,degraded/degraded/degraded
+syn_swirl_vortex,synthetic,baseline,trellis2,trellis2,single view,advection,degraded,measured,17 pieces vs 14 GT tubes (121%); 1897 pieces incl. fragments; bloat 0.95x,,degraded/degraded/degraded
 syn_swirl_vortex,synthetic,baseline,trellis2,trellis2,single view,swirl,pass,visual,,spiral clear from every view; some tubes broken into dashes,
-syn_swirl_vortex,synthetic,baseline,trellis2,trellis2,single view,speed,degraded,probe,"speed order front 0.72, rotated 0.74 (pass >= 0.85/0.85); coloured regions kept 92%",,degraded/degraded/degraded
-syn_swirl_vortex,synthetic,baseline,trellis2,trellis2,single view,depth_occlusion,degraded,probe,"depth order front 0.61, rotated 0.72 (pass >= 0.77/0.73; reversed < 0.57; relief-flat <= 0.43); thickness 1.13x GT",,degraded/broken/degraded
+syn_swirl_vortex,synthetic,baseline,trellis2,trellis2,single view,speed,degraded,probe,"speed order front 0.74, rotated 0.76 (pass >= 0.85/0.85); coloured regions kept 97%",,degraded/degraded/degraded
+syn_swirl_vortex,synthetic,baseline,trellis2,trellis2,single view,depth_occlusion,degraded,probe,"depth order front 0.75, rotated 0.61 (pass >= 0.77/0.73; reversed < 0.57; relief-flat <= 0.43); thickness 1.13x GT",,degraded/broken/degraded
 syn_curved_stent_flow,synthetic,baseline,trellis2,trellis2,single view,critical_point_detection,n/a,n/a,,no critical point (smooth axial flow through the vessel),
 syn_curved_stent_flow,synthetic,baseline,trellis2,trellis2,single view,critical_point_classification,n/a,n/a,,no critical point (smooth axial flow through the vessel),
-syn_curved_stent_flow,synthetic,baseline,trellis2,trellis2,single view,advection,degraded,measured,6 pieces vs 20 GT tubes (30%); 329 pieces incl. fragments; bloat 1.15x,,degraded/degraded/degraded
+syn_curved_stent_flow,synthetic,baseline,trellis2,trellis2,single view,advection,degraded,measured,6 pieces vs 20 GT tubes (30%); 329 pieces incl. fragments; bloat 1.14x,,degraded/degraded/degraded
 syn_curved_stent_flow,synthetic,baseline,trellis2,trellis2,single view,swirl,pass,visual,,helical twist visible from all views,
-syn_curved_stent_flow,synthetic,baseline,trellis2,trellis2,single view,speed,broken,probe,"speed order front 0.59, rotated 0.54 (pass >= 0.75/0.80); coloured regions kept 91%",,broken/degraded/broken
-syn_curved_stent_flow,synthetic,baseline,trellis2,trellis2,single view,depth_occlusion,broken,probe,"depth order front 0.20, rotated 0.66 (pass >= 0.85/0.82; reversed < 0.40; relief-flat <= 0.63); thickness 1.00x GT",,broken/degraded/degraded
+syn_curved_stent_flow,synthetic,baseline,trellis2,trellis2,single view,speed,broken,probe,"speed order front 0.44, rotated 0.51 (pass >= 0.75/0.80); coloured regions kept 91%",,broken/degraded/broken
+syn_curved_stent_flow,synthetic,baseline,trellis2,trellis2,single view,depth_occlusion,degraded,probe,"depth order front 0.41, rotated 0.67 (pass >= 0.85/0.82; reversed < 0.40; relief-flat <= 0.63); thickness 1.00x GT",,degraded/degraded/pass
 syn_arrow_glyphs,synthetic,baseline,trellis2,trellis2,single view,critical_point_detection,degraded,visual,,"both poles present, but a relief: readable from the front only",
 syn_arrow_glyphs,synthetic,baseline,trellis2,trellis2,single view,critical_point_classification,broken,visual,,"a relief, and many arrow heads are garbled into rings, knobs or double cones, so inflow vs. outflow at the poles cannot be read reliably",
 syn_arrow_glyphs,synthetic,baseline,trellis2,trellis2,single view,advection,degraded,visual,,"arc layout readable from the front only (relief), with garbled heads",
@@ -163,16 +163,16 @@ syn_swirl_vortex,synthetic,settings,hunyuan3d_norembg,hunyuan3d,no background re
 syn_swirl_vortex,synthetic,settings,hunyuan3d_norembg,hunyuan3d,no background removal,depth_occlusion,broken,probe,"depth order front 0.35, rotated 0.26 (pass >= 0.77/0.73; reversed < 0.57; relief-flat <= 0.43); thickness 0.75x GT",,
 syn_curved_stent_flow,synthetic,settings,hunyuan3d_norembg,hunyuan3d,no background removal,critical_point_detection,n/a,n/a,,no critical point (smooth axial flow through the vessel),
 syn_curved_stent_flow,synthetic,settings,hunyuan3d_norembg,hunyuan3d,no background removal,critical_point_classification,n/a,n/a,,no critical point (smooth axial flow through the vessel),
-syn_curved_stent_flow,synthetic,settings,hunyuan3d_norembg,hunyuan3d,no background removal,advection,degraded,measured,4 pieces vs 20 GT tubes (20%); 4 pieces incl. fragments; bloat 1.30x,,
+syn_curved_stent_flow,synthetic,settings,hunyuan3d_norembg,hunyuan3d,no background removal,advection,broken,measured,4 pieces vs 20 GT tubes (20%); 4 pieces incl. fragments; bloat 1.30x,,
 syn_curved_stent_flow,synthetic,settings,hunyuan3d_norembg,hunyuan3d,no background removal,swirl,not judged,visual,,,
-syn_curved_stent_flow,synthetic,settings,hunyuan3d_norembg,hunyuan3d,no background removal,speed,broken,probe,"speed order front 0.47, rotated 0.34 (pass >= 0.75/0.80); coloured regions kept 91%",,
-syn_curved_stent_flow,synthetic,settings,hunyuan3d_norembg,hunyuan3d,no background removal,depth_occlusion,pass,probe,"depth order front 0.93, rotated 0.84 (pass >= 0.85/0.82; reversed < 0.40; relief-flat <= 0.63); thickness 0.93x GT",,
+syn_curved_stent_flow,synthetic,settings,hunyuan3d_norembg,hunyuan3d,no background removal,speed,broken,probe,"speed order front 0.50, rotated 0.40 (pass >= 0.75/0.80); coloured regions kept 91%",,
+syn_curved_stent_flow,synthetic,settings,hunyuan3d_norembg,hunyuan3d,no background removal,depth_occlusion,degraded,probe,"depth order front 0.66, rotated 0.77 (pass >= 0.85/0.82; reversed < 0.40; relief-flat <= 0.63); thickness 0.93x GT",,
 syn_arrow_glyphs,synthetic,settings,hunyuan3d_norembg,hunyuan3d,no background removal,critical_point_detection,degraded,visual,,"glyphs and both pole spheres are back, but the source sphere turned blue (the source/sink colour cue is lost) and the sink is buried in tangled red fragments",
 syn_arrow_glyphs,synthetic,settings,hunyuan3d_norembg,hunyuan3d,no background removal,critical_point_classification,degraded,visual,,far-field arrows point the right way; next to the sink the glyphs break into tangled fragments,
 syn_arrow_glyphs,synthetic,settings,hunyuan3d_norembg,hunyuan3d,no background removal,advection,degraded,visual,,arc layout readable away from the sink; tangled fragments around it,
 syn_arrow_glyphs,synthetic,settings,hunyuan3d_norembg,hunyuan3d,no background removal,swirl,pass,visual,,no rotation introduced,
-syn_arrow_glyphs,synthetic,settings,hunyuan3d_norembg,hunyuan3d,no background removal,speed,broken,probe,"speed order front 0.57, rotated 0.44 (pass >= 0.71/0.76); coloured regions kept 96%",,
-syn_arrow_glyphs,synthetic,settings,hunyuan3d_norembg,hunyuan3d,no background removal,depth_occlusion,broken,probe,"depth order front 0.52, rotated 0.41 (pass >= 0.66/0.66; reversed < 0.51; relief-flat <= 0.43); thickness 0.76x GT",,
+syn_arrow_glyphs,synthetic,settings,hunyuan3d_norembg,hunyuan3d,no background removal,speed,broken,probe,"speed order front 0.54, rotated 0.44 (pass >= 0.71/0.76); coloured regions kept 94%",,
+syn_arrow_glyphs,synthetic,settings,hunyuan3d_norembg,hunyuan3d,no background removal,depth_occlusion,broken,probe,"depth order front 0.47, rotated 0.44 (pass >= 0.66/0.66; reversed < 0.51; relief-flat <= 0.43); thickness 0.76x GT",,
 real_streamlines_vis2010,real,cleaned,tripo,tripo,cleaned input,critical_point_detection,n/a,n/a,,"the figure marks no critical point, and there is no ground truth",
 real_streamlines_vis2010,real,cleaned,tripo,tripo,cleaned input,critical_point_classification,n/a,n/a,,"the figure marks no critical point, and there is no ground truth",
 real_streamlines_vis2010,real,cleaned,tripo,tripo,cleaned input,advection,pass,visual,,"80 separate streamtubes, traceable from all 5 views; the box shell is gone",

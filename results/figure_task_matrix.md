@@ -26,7 +26,7 @@ Single-view baseline (seed 42; Meshy run 1). A bracket lists a measured cell's l
 | Advection | Degraded | Degraded | Degraded | **Broken** |
 | Swirl | Pass | Degraded | Pass | Degraded |
 | Speed comparison | Degraded | Degraded | **Broken** (B/D/B) | **Broken** |
-| Depth/occlusion check | Pass | Degraded | **Broken** (B/D/D) | Pass |
+| Depth/occlusion check | Pass | Degraded | Degraded (D/D/P) | Pass |
 
 ### syn_arrow_glyphs
 
@@ -36,8 +36,8 @@ Single-view baseline (seed 42; Meshy run 1). A bracket lists a measured cell's l
 | CP classification | Degraded | Degraded | **Broken** | **Broken** |
 | Advection | Degraded | Degraded | Degraded | **Broken** |
 | Swirl | Pass | Degraded | Degraded | **Broken** |
-| Speed comparison | Degraded (D/B/D) | Degraded (D/D/B) | **Broken** (B/B/D) | **Broken** |
-| Depth/occlusion check | Degraded (D/B/D) | **Broken** | **Broken** | **Broken** |
+| Speed comparison | Degraded | Degraded (D/D/B) | **Broken** (B/B/D) | **Broken** |
+| Depth/occlusion check | Degraded (D/D/B) | **Broken** | **Broken** | **Broken** |
 
 ### real_streamlines_vis2010
 
@@ -67,7 +67,7 @@ Single-view baseline (seed 42; Meshy run 1). A bracket lists a measured cell's l
 |---|---|---|---|
 | Tripo v3 | 6 | 12 | 1 |
 | Meshy 7.5 | 1 | 14 | 4 |
-| TRELLIS.2 | 2 | 8 | 9 |
+| TRELLIS.2 | 2 | 9 | 8 |
 | Hunyuan3D-2.1 | 3 | 5 | 11 |
 
 ## What changes the outcome (Step 1.3b variants vs. the same model's single-view baseline)
@@ -84,7 +84,7 @@ Multi-view rows score rotated views only on angle_45 and top (side and back were
 | Tripo v3, multi-view input | syn_arrow_glyphs | Advection | Degraded | Pass | source-to-sink arcs readable in the unseen 45 deg view |
 | Tripo v3, multi-view input | syn_arrow_glyphs | Speed comparison | Degraded | Pass | speed order front 0.88, rotated 0.80 (pass >= 0.71/0.74); coloured regions kept 96% |
 | Tripo v3, multi-view input | syn_arrow_glyphs | Depth/occlusion check | Degraded | Pass | depth order front 0.80, rotated 0.79 (pass >= 0.66/0.68; reversed < 0.51; relief-flat <= 0.40); thickness 1.04x GT |
-| Hunyuan3D-2.1, no background removal | syn_curved_stent_flow | Advection | **Broken** | Degraded | 4 pieces vs 20 GT tubes (20%); 4 pieces incl. fragments; bloat 1.30x |
+| Hunyuan3D-2.1, no background removal | syn_curved_stent_flow | Depth/occlusion check | Pass | Degraded | depth order front 0.66, rotated 0.77 (pass >= 0.85/0.82; reversed < 0.40; relief-flat <= 0.63); thickness 0.93x GT |
 | Hunyuan3D-2.1, no background removal | syn_arrow_glyphs | CP detection | **Broken** | Degraded | glyphs and both pole spheres are back, but the source sphere turned blue (the source/sink colour cue is lost) and the sink is buried in tangled red fragments |
 | Hunyuan3D-2.1, no background removal | syn_arrow_glyphs | CP classification | **Broken** | Degraded | far-field arrows point the right way; next to the sink the glyphs break into tangled fragments |
 | Hunyuan3D-2.1, no background removal | syn_arrow_glyphs | Advection | **Broken** | Degraded | arc layout readable away from the sink; tangled fragments around it |
@@ -105,7 +105,7 @@ _Only cells whose level changed are listed._
 | Failure mode | Where seen | Tasks affected |
 |---|---|---|
 | Flattened into a relief | Meshy arrows (every run, also with 4 input views), TRELLIS.2 arrows (2 of 3 seeds), Meshy/TRELLIS.2/Hunyuan3D real figures | Depth check broken; CP detection/classification, advection, swirl readable from the front only; speed order collapses in rotated views |
-| Depth guessed wrong (helix handedness, glyph depths) | Hunyuan3D vortex (front depth order 0.27 = reversed), TRELLIS.2 stent (one seed), every single-view vortex (rotated-view depth order ~0.55 vs 0.78 for a 10 deg-off perfect copy) | Depth check degraded/broken; swirl sense reversed; advection paths in depth unreliable |
+| Depth guessed wrong (helix handedness, glyph depths) | Hunyuan3D vortex (front depth order 0.27 = reversed), every single-view vortex (rotated-view depth order ~0.55 vs 0.78 for a 10 deg-off perfect copy) | Depth check degraded/broken; swirl sense reversed; advection paths in depth unreliable |
 | Tubes fused (welded or thickened) | Stent: Tripo 2, Meshy 1, Hunyuan3D 1 of 20 pieces (Hunyuan3D also bloated 1.4x); Meshy vortex 6 of 14 | Advection degraded (welded) or broken (bloated bundle); swirl harder to see |
 | Shattered into fragments | TRELLIS.2 (vortex 1.9k fragments, cleaned real figures 113-215 pieces) | Advection degraded: a curve breaks before reaching B |
 | Figure clutter rebuilt as geometry (box, cube, wall panels) | 2010 bounding box -> Tripo box shell / Meshy blank box; 2009 walls -> TRELLIS.2 textured cube; fixed for Tripo, Meshy, TRELLIS.2 by cleaning | Every task broken (blank box, cube) or occluded from some views (box shell) |

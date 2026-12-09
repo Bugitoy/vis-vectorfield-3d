@@ -130,7 +130,7 @@ KEEP_PASS, KEEP_BROKEN, SHATTER_X, BLOAT_BROKEN = (0.75, 1.5), 0.25, 3.0, 1.3
 FAILURE_MODES = [
     ("Flattened into a relief", "Meshy arrows (every run, also with 4 input views), TRELLIS.2 arrows (2 of 3 seeds), Meshy/TRELLIS.2/Hunyuan3D real figures",
      "Depth check broken; CP detection/classification, advection, swirl readable from the front only; speed order collapses in rotated views"),
-    ("Depth guessed wrong (helix handedness, glyph depths)", "Hunyuan3D vortex (front depth order 0.27 = reversed), TRELLIS.2 stent (one seed), every single-view vortex (rotated-view depth order ~0.55 vs 0.78 for a 10 deg-off perfect copy)",
+    ("Depth guessed wrong (helix handedness, glyph depths)", "Hunyuan3D vortex (front depth order 0.27 = reversed), every single-view vortex (rotated-view depth order ~0.55 vs 0.78 for a 10 deg-off perfect copy)",
      "Depth check degraded/broken; swirl sense reversed; advection paths in depth unreliable"),
     ("Tubes fused (welded or thickened)", "Stent: Tripo 2, Meshy 1, Hunyuan3D 1 of 20 pieces (Hunyuan3D also bloated 1.4x); Meshy vortex 6 of 14",
      "Advection degraded (welded) or broken (bloated bundle); swirl harder to see"),
