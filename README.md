@@ -30,6 +30,7 @@ The generator runners take `--set full` to run all 32 cases.
 * [`results/3d_eval_full.csv`](results/3d_eval_full.csv): the same metrics on the Pass 2 benchmark, for the cases reconstructed so far (all 12 synthetic scenes with Tripo and Meshy; the pilot cases with all four generators).
 * [`results/ablations/step1_3b_summary.md`](results/ablations/step1_3b_summary.md): run-to-run spread, multi-view vs. single-view, cleaned vs. raw input, generator settings.
 * [`results/figure_task_matrix.md`](results/figure_task_matrix.md): task-by-task Pass / Degraded / Broken tables, what changes the outcome, and which failure modes break which tasks. Per-cell evidence is in [`figure_task_matrix.csv`](results/figure_task_matrix.csv).
+* [`results/figure_task_matrix_full.md`](results/figure_task_matrix_full.md): the same tables for the Pass 2 benchmark (all 12 synthetic scenes with Tripo and Meshy so far), plus the same field drawn in two encodings and cluttered vs. clean inputs. Per-cell evidence is in [`figure_task_matrix_full.csv`](results/figure_task_matrix_full.csv).
 * [`results/similarity_eval_full.md`](results/similarity_eval_full.md): how well DINOv2, SigLIP 2 and their weighted mix find figures with the same encoding, the same 2D/3D type or from a flow paper. Scores are P@5 and mAP against chance, broken down by label, 2D/3D and venue, with a sweep of the mixing weight. The 1,000-figure pilot is in [`similarity_eval_pilot.md`](results/similarity_eval_pilot.md).
 * [`results/vis30k_label_audit.json`](results/vis30k_label_audit.json): VIS30K label coverage.
 
@@ -97,6 +98,9 @@ uv run python -m src.reconstruct.run_tripo --run --set full
 uv run python -m src.reconstruct.run_meshy --set full
 uv run python -m src.reconstruct.verify_meshes --set full
 uv run python -m src.eval.evaluate_3d --set full
+uv run python -m src.tasks.task_probes --set full --calibrate
+uv run python -m src.tasks.task_probes --set full
+uv run python -m src.tasks.taxonomy --set full
 ```
 
 Each runner's docstring lists its options for seeds, multi-view input and output folders used by the Step 1.3b experiments.
