@@ -22,12 +22,16 @@ The eval's side_90 (camera at +x) and back_180 views are inputs in this mode, so
 comparison reports angle_45 and top as the only truly novel views.
 
 Usage:
-    uv run python -m src.benchmark.render_multiview_inputs
-Writes data/ablations/multiview_inputs/<case_id>/{front,left,back,right}.png + views.json
+    uv run python -m src.benchmark.render_multiview_inputs              # the 3 pilot scenes
+    uv run python -m src.benchmark.render_multiview_inputs --set full   # every synthetic scene
+Writes data/ablations/multiview_inputs/<case_id>/{front,left,back,right}.png + views.json. The
+clutter variants are skipped: their GT is the base scene's, so clutter-free views of them would
+repeat the base scene's set.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 
@@ -37,7 +41,7 @@ import yaml
 from PIL import Image
 
 from src.benchmark.generate_gt import render_front_input_png
-from src.reconstruct.pilot_cases import PILOT_FIVE
+from src.reconstruct.pilot_cases import PILOT_FIVE, synthetic_cases
 
 OUT_ROOT = Path("data/ablations/multiview_inputs")
 # view -> mesh rotation about +y (degrees); camera ends up at the opposite azimuth
@@ -51,10 +55,17 @@ def _yaw(mesh: trimesh.Trimesh, deg: float) -> trimesh.Trimesh:
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser(description="Render front/left/back/right GT input views for the multi-view ablation.")
+    ap.add_argument("--set", choices=["pilot", "full"], default="pilot",
+                    help="pilot = the 3 Pass 1 scenes; full = every synthetic scene except the clutter variants.")
+    args = ap.parse_args()
     cfg = yaml.safe_load(Path("configs/benchmark.yaml").read_text(encoding="utf-8"))
     size = tuple(cfg["benchmark"]["render_size"])
-    for case in PILOT_FIVE:
-        if case.kind != "synthetic":
+    cases = [c for c in PILOT_FIVE if c.kind == "synthetic"] if args.set == "pilot" else synthetic_cases()
+    for case in cases:
+        tasks_gt = case.gt_glb.parent / "tasks_gt.json"
+        if tasks_gt.exists() and "base_case" in json.loads(tasks_gt.read_text(encoding="utf-8")):
+            print(f"{case.case_id}: skipped (clutter variant; its GT is the base scene's)")
             continue
         mesh = trimesh.load(case.gt_glb, force="mesh")
         case_dir = OUT_ROOT / case.case_id
