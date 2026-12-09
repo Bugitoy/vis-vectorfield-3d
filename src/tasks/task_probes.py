@@ -61,10 +61,11 @@ EVAL_CSVS = {
     "multiview": RESULTS / "ablations" / "3d_eval_multiview.csv",
     "settings": RESULTS / "ablations" / "3d_eval_settings.csv",
 }
-FULL_EVAL_CSVS = {  # single-view runs, plus four input views and the clutter-removed (oracle) inputs
+FULL_EVAL_CSVS = {  # single-view runs, plus four input views, the clutter-removed (oracle) inputs and flat shading
     "baseline": RESULTS / "3d_eval_full.csv",
     "multiview": RESULTS / "ablations" / "3d_eval_multiview.csv",
     "noclutter": RESULTS / "ablations" / "3d_eval_noclutter.csv",
+    "flat": RESULTS / "ablations" / "3d_eval_flat.csv",
 }
 RENDER = 256
 FRAME = 128
@@ -251,7 +252,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Speed-comparison and depth-order task probes (synthetic cases).")
     ap.add_argument("--calibrate", action="store_true", help="Probe transformed copies of the GT instead.")
     ap.add_argument("--set", choices=["pilot", "full"], default="pilot",
-                    help="pilot = the 3 Pass 1 scenes and their ablations; full = the 12-scene Pass 2 suite.")
+                    help="pilot = the 3 Pass 1 scenes and their ablations; full = the Pass 2 synthetic suite (17 scenes).")
     args = ap.parse_args()
     cases = _cases(args.set)
     suffix = "_full" if args.set == "full" else ""

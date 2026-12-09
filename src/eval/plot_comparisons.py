@@ -1,8 +1,8 @@
 """Step 2.2: Comparison charts for the README and the report (static PNGs in results/charts/).
 
   task_outcomes.png        Pass / Degraded / Broken per model, from the viewer-task matrix:
-                           the 5 pilot cases (all four models) and the 9 Pass 2 synthetic scenes
-                           (the models that have run them).
+                           the 5 pilot cases (all four models) and the Pass 2 synthetic scenes
+                           that every model shown has run (9 for Tripo and Meshy).
   thickness_by_scene.png   thickness vs. GT per synthetic scene and model (log scale), with the
                            relief band (< 0.35x) the task rubric treats as flattened.
   multiview_vs_single.png  single input image vs. four input views (front/left/back/right GT
@@ -62,6 +62,11 @@ SCENE_TXT = {
     "syn_lorenz_tangle": "Lorenz · thin lines",
     "syn_swirl_vortex_clutter": "Swirl vortex · tubes, cluttered input",
     "syn_saddle_node_lines_clutter": "Saddle + node · lines, cluttered input",
+    "syn_dipole_lines": "Dipole · thin lines",
+    "syn_swirl_vortex_lines": "Swirl vortex · thin lines",
+    "syn_swirl_vortex_arrows": "Swirl vortex · arrow glyphs",
+    "syn_burgers_lines": "Burgers vortex · thin lines",
+    "syn_burgers_tubes": "Burgers vortex · streamtubes",
     "real_streamlines_vis2010": "VIS 2010 streamlines",
     "real_flow_loops_vis2009": "VIS 2009 flow loops",
 }
@@ -163,8 +168,11 @@ def task_outcomes() -> None:
     m = pd.read_csv(RESULTS / "figure_task_matrix_full.csv", keep_default_na=False)
     m = m[(m["tag"] == "baseline") & m["level"].isin(list(LEVEL_COLOR))]
     pilot = {c.case_id for c in PILOT_FIVE}
+    p2 = m[~m["case_id"].isin(pilot) & m["case_id"].str.startswith("syn_")]
+    ran = [set(p2[p2["model"] == x]["case_id"]) for x in dict.fromkeys(p2["model"])]
+    common = set.intersection(*ran) if ran else set()  # same scenes for every model shown
     groups = [("5 pilot cases (3 synthetic scenes, 2 real figures)", m[m["case_id"].isin(pilot)]),
-              ("9 Pass 2 synthetic scenes", m[~m["case_id"].isin(pilot) & m["case_id"].str.startswith("syn_")])]
+              (f"{len(common)} Pass 2 synthetic scenes", p2[p2["case_id"].isin(common)])]
     groups = [(label, sub) for label, sub in groups if len(sub)]
     rows = [len(set(sub["model"])) for _, sub in groups]
     fig_h = 1.95 + 0.42 * sum(rows) + 1.05 * (len(groups) - 1) + 0.5

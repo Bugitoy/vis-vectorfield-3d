@@ -1,7 +1,8 @@
 """Steps 1.4 and 2.2: Viewer-task preservation table (Pillar 2).
 
 Scores the reconstructions (default: the 5 pilot cases of Step 1.4 and their Step 1.3b variants;
---set full: the single-view runs of the Pass 2 benchmark, 12 synthetic cases + the 2 real figures)
+--set full: the runs of the Pass 2 benchmark, every synthetic case with a run + the 2 real figures, and its
+variants: four input views, clutter removed, flat shading)
 on the five user tasks of
 
   A. Forsberg, J. Chen, D. H. Laidlaw, "Comparing 3D Vector Field Visualization Methods: A User
@@ -57,6 +58,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from src.benchmark.vector_fields import CUE_GRID
 from src.reconstruct.pilot_cases import PILOT_FIVE, benchmark_cases
 
 RESULTS = Path("results")
@@ -69,7 +71,8 @@ EVAL_CSVS = {
     "cleaned": ABL / "3d_eval_cleaned.csv",
 }
 FULL_EVAL_CSVS = {"baseline": RESULTS / "3d_eval_full.csv", "seeds": ABL / "3d_eval_seeds.csv",
-                  "multiview": ABL / "3d_eval_multiview.csv", "noclutter": ABL / "3d_eval_noclutter.csv"}
+                  "multiview": ABL / "3d_eval_multiview.csv", "noclutter": ABL / "3d_eval_noclutter.csv",
+                  "flat": ABL / "3d_eval_flat.csv"}
 JUDGMENTS = Path("configs/task_judgments.yaml")
 
 TASKS = {
@@ -131,6 +134,12 @@ BASIS_PASS2 = {  # Step 2.2 synthetic cases. Advection is visual where piece cou
     "syn_lorenz_tangle": dict(_LINES_CP),
     "syn_swirl_vortex_clutter": dict(BASIS["syn_swirl_vortex"]),
     "syn_saddle_node_lines_clutter": dict(_LINES_CP),
+    # Encoding grid (vector_fields.CUE_GRID): the same fields as lines, tubes and glyphs
+    "syn_dipole_lines": dict(_LINES_CP),
+    "syn_swirl_vortex_lines": dict(BASIS["syn_swirl_vortex"]),
+    "syn_swirl_vortex_arrows": {**_CORE, "advection": "visual", "swirl": "visual", "speed": "probe", "depth_occlusion": "probe"},
+    "syn_burgers_lines": {**_CORE, "advection": "measured", "swirl": "visual", "speed": "probe", "depth_occlusion": "probe"},
+    "syn_burgers_tubes": {**_CORE, "advection": "measured", "swirl": "visual", "speed": "probe", "depth_occlusion": "probe"},
 }
 ENCODING_PAIRS = [  # the same field and pose drawn two ways
     ("Source-sink dipole", "syn_arrow_glyphs", "syn_dipole_streamtubes"),
@@ -145,11 +154,14 @@ RUNS = [("baseline", m, m, "single view") for m in ("tripo", "meshy", "trellis2"
     ("multiview", "meshy_mv", "meshy", "multi-view input"),
     ("settings", "hunyuan3d_norembg", "hunyuan3d", "no background removal"),
 ] + [("cleaned", m, m, "cleaned input") for m in ("tripo", "meshy", "trellis2", "hunyuan3d")]
-RUNS_PASS2_VARIANTS = [  # Step 2.2 variants: four input views; the cluttered scenes with the clutter removed
+RUNS_PASS2_VARIANTS = [  # Step 2.2 variants: four input views; the cluttered scenes with the clutter removed;
+    # the encoding grid rendered flat (lighting off, same camera and GT)
     ("multiview", "tripo_mv", "tripo", "multi-view input"),
     ("multiview", "meshy_mv", "meshy", "multi-view input"),
     ("noclutter", "tripo_noclutter", "tripo", "clutter removed"),
     ("noclutter", "meshy_noclutter", "meshy", "clutter removed"),
+    ("flat", "tripo_flat", "tripo", "flat shading"),
+    ("flat", "meshy_flat", "meshy", "flat shading"),
 ]
 SEED_LABELS = {
     "tripo": ["tripo_s43", "tripo_s44"],
@@ -448,13 +460,63 @@ def _variant_sections(df: pd.DataFrame, base: pd.DataFrame, models: list[str]) -
     return md
 
 
+def _grid_section(df: pd.DataFrame, base: pd.DataFrame, models: list[str]) -> list[str]:
+    """The encoding x shading grid (vector_fields.CUE_GRID): each cell lit (its baseline input) and flat."""
+    flat = df[df["tag"] == "flat"]
+    if not (set(base["case_id"]) | set(flat["case_id"])) & set(CUE_GRID.values()):
+        return []
+    evals = {t: pd.read_csv(FULL_EVAL_CSVS[t]) for t in ("baseline", "flat") if FULL_EVAL_CSVS[t].exists()}
+
+    def thick(tag: str, label: str, case_id: str) -> str:
+        e = evals.get(tag)
+        hit = None if e is None else e[(e["model"] == label) & (e["case_id"] == case_id)]
+        return "–" if hit is None or hit.empty else f"{float(hit.iloc[0]['thickness_vs_gt']):.2f}x"
+
+    def summary(sub: pd.DataFrame) -> tuple[str, str]:
+        if sub.empty:
+            return "–", "–"
+        d = sub[sub["task"] == "depth_occlusion"]
+        return _pdb_txt(sub["level"]), (LEVEL_TXT[d.iloc[0]["level"]] if not d.empty else "–")
+
+    md = ["## Encoding × shading grid", "",
+          "Three fields, each drawn as thin lines (tubes of radius 0.008), tubes and glyphs "
+          "(`vector_fields.CUE_GRID`); lines and tubes on one field follow the same traced curves. *Flat* is the same "
+          "render with lighting off (`src/benchmark/render_shading_inputs.py`), scored against the same GT. Counts are "
+          "Pass/Degraded/Broken over each run's applicable cells; – = not run yet.", "",
+          "| Field | Encoding | Case | Model | Lit P/D/B | Lit depth | Lit thickness | Flat P/D/B | Flat depth | Flat thickness |",
+          "|---|---|---|---|---|---|---|---|---|---|"]
+    for (field, enc), cid in CUE_GRID.items():
+        for m in models:
+            lit = base[(base["case_id"] == cid) & (base["model"] == m)]
+            fl = flat[(flat["case_id"] == cid) & (flat["model"] == m)]
+            if lit.empty and fl.empty:
+                continue
+            (lp, ld), (fp, fd) = summary(lit), summary(fl)
+            md.append(f"| {field} | {enc} | {cid} | {MODEL_TXT.get(m, m)} | {lp} | {ld} | {thick('baseline', m, cid)} | "
+                      f"{fp} | {fd} | {thick('flat', f'{m}_flat', cid)} |")
+    if not flat.empty:
+        pairs = _paired(flat, base)
+        md += ["", "### Flat vs. lit, cells scored in both runs", "",
+               "| Model | Cases | Cells | Lit P/D/B | Flat P/D/B | Depth Pass, lit → flat |", "|---|---|---|---|---|---|"]
+        for m in models:
+            pm = pairs[pairs["model"] == m]
+            if pm.empty:
+                continue
+            d = pm[pm["task"] == "depth_occlusion"]
+            md.append(f"| {MODEL_TXT.get(m, m)} | {pm['case_id'].nunique()} | {len(pm)} | {_pdb_txt(pm['ref_level'])} | "
+                      f"{_pdb_txt(pm['level'])} | {int((d['ref_level'] == 'pass').sum())} → {int((d['level'] == 'pass').sum())} "
+                      f"of {len(d)} |")
+        md += [""] + _changed(pairs, "Lit", "Flat")
+    return md + [""]
+
+
 def render_markdown(df: pd.DataFrame, case_set: str = "pilot") -> str:
     full = case_set == "full"
     suffix = "_full" if full else ""
     base = df[df["tag"] == "baseline"]
     models = MODELS + [m for m in dict.fromkeys(df["model"]) if m not in MODELS]  # a dropped-in model gets a column
     md = [
-        "# Step 2.2 viewer-task preservation (benchmark: 12 synthetic cases + 2 real figures)" if full
+        f"# Step 2.2 viewer-task preservation (benchmark: {base[base['kind'] == 'synthetic']['case_id'].nunique()} synthetic cases + {base[base['kind'] == 'real']['case_id'].nunique()} real figures)" if full
         else "# Step 1.4 viewer-task preservation (pilot)",
         "",
         "Tasks: Forsberg, Chen & Laidlaw, *Comparing 3D Vector Field Visualization Methods: A User Study*, "
@@ -499,7 +561,11 @@ def render_markdown(df: pd.DataFrame, case_set: str = "pilot") -> str:
 
     if full:
         md += totals(base, "Totals over applicable cells (every case each model ran)")
-        md += totals(base[base["case_id"].isin(BASIS_PASS2)], f"Totals over the {len(BASIS_PASS2)} Pass 2 synthetic cases")
+        p2 = base[base["case_id"].isin(BASIS_PASS2)]
+        ran = [set(p2[p2["model"] == m]["case_id"]) for m in dict.fromkeys(p2["model"])]
+        common = set.intersection(*ran) if ran else set()
+        who = " and ".join(MODEL_TXT.get(m, m) for m in dict.fromkeys(p2["model"]))
+        md += totals(p2[p2["case_id"].isin(common)], f"Totals over the {len(common)} Pass 2 synthetic cases run by {who}")
     else:
         md += totals(base, "Totals over applicable cells (single-view baseline)")
 
@@ -552,6 +618,7 @@ def render_markdown(df: pd.DataFrame, case_set: str = "pilot") -> str:
                           f"{LEVEL_TXT[r['level']]} | {r['reason'] or r['evidence']} |")
         md += ["", f"_Only cells whose level changed are listed; {same} other applicable cells are unchanged._", ""]
         md += _variant_sections(df, base, models)
+        md += _grid_section(df, base, models)
 
     md += ["## Failure modes (Steps 1.3/1.3b) → tasks they break", "", "| Failure mode | Where seen | Tasks affected |", "|---|---|---|"]
     md += [f"| {a} | {b} | {c} |" for a, b, c in FAILURE_MODES]
@@ -573,6 +640,9 @@ def render_markdown(df: pd.DataFrame, case_set: str = "pilot") -> str:
     if full:
         md += ["* The depth probe cannot tell the cone-glyph lattice from its depth mirror (a mirrored copy keeps 0.93 "
                "front depth order), so depth on the cone glyphs is decided by thickness.",
+               "* The same holds, less strongly, for the swirl-vortex arrows (mirror 0.52 vs. 0.45 for the worst 10°-off "
+               "copy) and the Burgers tubes (0.62 vs. 0.53): a depth mirror is not flagged as reversed there. Flattening "
+               "still is: a 10% relief scores at most 0.17 in rotated views on both, against at least 0.71 for a 10° pose error.",
                "* Tripo's mesh of the cluttered saddle-node lines is posed by hand (`configs/alignment_overrides.json`): the "
                "frame it built dominates voxel IoU, which laid the figure flat. Its speed and advection cells are visual "
                "overrides, because the probe and the piece count score the frame and colour bar, not the lines.",
