@@ -92,11 +92,14 @@ def render_front_input_png(
     elevation: float = 0.0,
     camera_distance: float = 3.2,
     clutter: dict | None = None,
+    lighting: bool = True,
 ) -> dict:
     """Render clean front 2D figure on white background for Image-to-3D input.
 
     clutter = {"label": "(a)", "speed_range": [vmin, vmax]} adds paper-figure clutter around the
-    unchanged object: box outline, 3D axes with ticks, colour bar, panel label."""
+    unchanged object: box outline, 3D axes with ticks, colour bar, panel label.
+    lighting=False draws every surface in its flat colormap colour (no shading or highlights), like a
+    flat-coloured figure; the camera is unchanged, so occlusion and perspective stay."""
     poly = trimesh_to_vtk_polydata(mesh)
 
     normals = vtk.vtkPolyDataNormals()
@@ -118,6 +121,8 @@ def render_front_input_png(
     prop.SetDiffuse(0.75)
     prop.SetSpecular(0.25)
     prop.SetSpecularPower(22)
+    if not lighting:
+        prop.LightingOff()
 
     renderer = vtk.vtkRenderer()
     renderer.AddActor(actor)
