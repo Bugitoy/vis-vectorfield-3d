@@ -61,7 +61,11 @@ EVAL_CSVS = {
     "multiview": RESULTS / "ablations" / "3d_eval_multiview.csv",
     "settings": RESULTS / "ablations" / "3d_eval_settings.csv",
 }
-FULL_EVAL_CSVS = {"baseline": RESULTS / "3d_eval_full.csv"}  # single-view runs, as in the pilot
+FULL_EVAL_CSVS = {  # single-view runs, plus four input views and the clutter-removed (oracle) inputs
+    "baseline": RESULTS / "3d_eval_full.csv",
+    "multiview": RESULTS / "ablations" / "3d_eval_multiview.csv",
+    "noclutter": RESULTS / "ablations" / "3d_eval_noclutter.csv",
+}
 RENDER = 256
 FRAME = 128
 SPEED_GRID, DEPTH_GRID = 8, 8

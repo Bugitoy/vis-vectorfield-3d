@@ -1,6 +1,6 @@
 # Step 1.4 visual task judgments (read by src/tasks/taxonomy.py).
 # Key: <tag>/<run label>/<case_id>/<task>. Tags: baseline (seed 42 / Meshy run 1; also the Pass 2
-# cases, scored with --set full), cleaned, multiview, settings.
+# cases, scored with --set full), cleaned, multiview, settings, noclutter (Step 2.2 oracle cleaning).
 # Levels: pass | degraded | broken (rubric in src/tasks/taxonomy.py). Judged on the multi-view
 # sheets in results/figures/ (and results/figures/ablations/cleaned/), arrow heads on 700 px
 # front renders. Judgments are single-run: seed variation is reported only for measured tasks.
@@ -155,3 +155,67 @@ baseline/tripo/syn_saddle_node_lines_clutter/speed: {level: degraded, reason: "l
 baseline/meshy/syn_saddle_node_lines_clutter/critical_point_detection: {level: degraded, reason: "clutter ignored; the front matches the GT, but a flat relief (0.03x) as in the base case: front only"}
 baseline/meshy/syn_saddle_node_lines_clutter/critical_point_classification: {level: degraded, reason: "clutter ignored; node and saddle shapes match the GT in the front view, but a flat relief (0.03x): front only"}
 baseline/meshy/syn_saddle_node_lines_clutter/swirl: {level: degraded, reason: "no rotation introduced, but a relief: front only"}
+
+# --- Step 2.2 variants: four input views (multiview/*_mv; front/left/back/right GT renders) and the cluttered
+# --- scenes with the clutter left out (noclutter/*_noclutter; same pulled-back render). Judged on
+# --- results/figures/ablations/{multiview,noclutter}/. In multi-view mode side and back were inputs, so the
+# --- unseen views are 45 deg and top.
+# Pilot scenes (not judged in Pass 1 except Tripo's arrows)
+multiview/tripo_mv/syn_swirl_vortex/swirl: {level: pass, reason: "top view shows a clean spiral around the core"}
+multiview/meshy_mv/syn_swirl_vortex/swirl: {level: pass, reason: "top view shows a clean spiral around the core"}
+multiview/tripo_mv/syn_curved_stent_flow/swirl: {level: pass, reason: "helical twist of the tubes visible from all views"}
+multiview/meshy_mv/syn_curved_stent_flow/swirl: {level: degraded, reason: "helix still squashed (0.69x, single view 0.59x): the tubes look nearly parallel from the top"}
+multiview/meshy_mv/syn_arrow_glyphs/critical_point_detection: {level: degraded, reason: "both poles present, but still a relief (0.09x) despite the side and back inputs: front and back only"}
+multiview/meshy_mv/syn_arrow_glyphs/critical_point_classification: {level: degraded, reason: "outflow at the source and inflow at the sink readable from the front and back; a relief, edge-on from the side and top"}
+multiview/meshy_mv/syn_arrow_glyphs/advection: {level: degraded, reason: "arcs readable from the front and back only (relief)"}
+multiview/meshy_mv/syn_arrow_glyphs/swirl: {level: degraded, reason: "no rotation introduced, but a relief: front and back only"}
+# Dipole streamtubes
+multiview/tripo_mv/syn_dipole_streamtubes/critical_point_detection: {level: pass, reason: "both pole spheres present in every view, with the tubes converging on them"}
+multiview/tripo_mv/syn_dipole_streamtubes/critical_point_classification: {level: pass, reason: "tubes leave the orange source and gather into the blue sink in every view, as in the GT"}
+multiview/tripo_mv/syn_dipole_streamtubes/swirl: {level: pass, reason: "no rotation introduced: reads correctly as no swirl from every view"}
+multiview/meshy_mv/syn_dipole_streamtubes/critical_point_detection: {level: pass, reason: "now 3D (0.85x; single view 0.34x): both poles present in every view, with the tubes converging on them"}
+multiview/meshy_mv/syn_dipole_streamtubes/critical_point_classification: {level: pass, reason: "the pole spheres keep their colours from every side (orange source, blue sink; the single-view run painted them half and half), and the tubes gather into the sink in the unseen 45 deg and top views"}
+multiview/meshy_mv/syn_dipole_streamtubes/swirl: {level: pass, reason: "no rotation introduced: reads correctly as no swirl from every view"}
+# Swirl vortex as ribbons
+multiview/tripo_mv/syn_vortex_ribbons/swirl: {level: pass, reason: "ribbons spiral around the core in every view; the top view shows the spiral"}
+multiview/meshy_mv/syn_vortex_ribbons/swirl: {level: pass, reason: "ribbons spiral around the core in every view; the top view shows the spiral"}
+# Burgers vortex stream surface
+multiview/tripo_mv/syn_stream_surface/advection: {level: pass, reason: "the sheet is intact from every view (the single-view run's slots and holes on the hidden side are gone) and twists about the axis as in the GT"}
+multiview/tripo_mv/syn_stream_surface/swirl: {level: pass, reason: "the top view shows the sheet spiralling about the axis"}
+multiview/meshy_mv/syn_stream_surface/advection: {level: pass, reason: "the sheet is intact from every view and twists about the axis as in the GT"}
+multiview/meshy_mv/syn_stream_surface/swirl: {level: pass, reason: "the top view shows the sheet spiralling about the axis"}
+# Burgers vortex cone glyphs
+multiview/tripo_mv/syn_vortex_cone_glyphs/advection: {level: degraded, reason: "now 3D (0.99x; single view 0.12x), but the lattice is scrambled: 454 pieces vs 343 cones, 1.45x bloat, cones jumbled and overlapping in the 45 deg view, so paths between layers cannot be followed"}
+multiview/tripo_mv/syn_vortex_cone_glyphs/swirl: {level: degraded, reason: "the top view shows cone clusters in a ring around an empty core, but the cone directions are scrambled, so the sense of rotation is hard to read"}
+multiview/meshy_mv/syn_vortex_cone_glyphs/advection: {level: degraded, reason: "still a flat relief (0.03x) despite the side and back inputs: the 7 layers collapse into one plane; front and back only"}
+multiview/meshy_mv/syn_vortex_cone_glyphs/swirl: {level: degraded, reason: "a relief: the circulation the GT's top view shows is a line here"}
+# Saddle and node, thin lines
+multiview/tripo_mv/syn_saddle_node_lines/critical_point_detection: {level: pass, reason: "both critical-point spheres present, with lines converging on the node and bending at the saddle, from every view"}
+multiview/tripo_mv/syn_saddle_node_lines/critical_point_classification: {level: pass, reason: "lines converge on the node from all sides (the star in the side view matches the GT) and bend hyperbolically at the saddle"}
+multiview/tripo_mv/syn_saddle_node_lines/swirl: {level: pass, reason: "no rotation introduced: reads correctly as no swirl from every view"}
+multiview/meshy_mv/syn_saddle_node_lines/critical_point_detection: {level: degraded, reason: "both spheres visible from every view, but the lines are squeezed into a slab (0.23x; single view 0.04x) and broken into dashes"}
+multiview/meshy_mv/syn_saddle_node_lines/critical_point_classification: {level: degraded, reason: "node and saddle shapes match from the front and back; the GT's star of lines into the node is squeezed into a narrow fan from the side and top"}
+multiview/meshy_mv/syn_saddle_node_lines/swirl: {level: degraded, reason: "no rotation introduced, but squeezed (0.23x): front and back only"}
+# Spiral saddle
+multiview/tripo_mv/syn_spiral_saddle/critical_point_detection: {level: pass, reason: "the centre sphere is present, with the tubes spiralling into it, from every view"}
+multiview/tripo_mv/syn_spiral_saddle/critical_point_classification: {level: pass, reason: "inward spiral plus outflow along the axis, readable from every view"}
+multiview/tripo_mv/syn_spiral_saddle/swirl: {level: pass, reason: "the spiral about the axis is visible from every view, clearest from the top"}
+multiview/meshy_mv/syn_spiral_saddle/critical_point_detection: {level: pass, reason: "the centre sphere is present, with the tubes spiralling into it, from every view"}
+multiview/meshy_mv/syn_spiral_saddle/critical_point_classification: {level: pass, reason: "inward spiral plus outflow along the axis, readable from every view (colours duller than the GT)"}
+multiview/meshy_mv/syn_spiral_saddle/swirl: {level: pass, reason: "the spiral about the axis is visible from every view, clearest from the top"}
+# Lorenz tangle
+multiview/tripo_mv/syn_lorenz_tangle/critical_point_detection: {level: pass, reason: "now 3D (1.15x; single view 0.34x): the lobe centres read as the eyes of the loops from every view; the origin saddle is unmarked, as in the GT"}
+multiview/tripo_mv/syn_lorenz_tangle/critical_point_classification: {level: pass, reason: "loops wind around each lobe centre (spiral foci), and the side view shows the two lobes in different planes, as in the GT"}
+multiview/tripo_mv/syn_lorenz_tangle/swirl: {level: pass, reason: "loops circle each lobe centre in every view; the side and top views match the GT"}
+multiview/meshy_mv/syn_lorenz_tangle/critical_point_detection: {level: degraded, reason: "still a flat relief (0.05x), and its one readable face shows the lobes as two rings (close to the GT's side view, not the front input); lobe centres readable from that face only"}
+multiview/meshy_mv/syn_lorenz_tangle/critical_point_classification: {level: degraded, reason: "loops wind around each lobe centre on the flat face only; edge-on (a line) from the side and top"}
+multiview/meshy_mv/syn_lorenz_tangle/swirl: {level: degraded, reason: "loops circle each lobe centre on the flat face only; a line from the side and top"}
+# Clutter left out, same pulled-back render
+noclutter/tripo_noclutter/syn_swirl_vortex_clutter/swirl: {level: pass, reason: "top view shows a clean spiral around the core"}
+noclutter/meshy_noclutter/syn_swirl_vortex_clutter/swirl: {level: pass, reason: "top view shows a clean spiral around the core"}
+noclutter/tripo_noclutter/syn_saddle_node_lines_clutter/critical_point_detection: {level: pass, reason: "without the clutter the lines are 3D again (1.02x; cluttered input 0.34x, built into a frame): both spheres present, lines converging on the node from every view"}
+noclutter/tripo_noclutter/syn_saddle_node_lines_clutter/critical_point_classification: {level: pass, reason: "lines converge on the node from all sides (star in the side view, as in the GT) and bend at the saddle; one stray bent line at the top"}
+noclutter/tripo_noclutter/syn_saddle_node_lines_clutter/swirl: {level: pass, reason: "no rotation introduced: reads correctly as no swirl from every view"}
+noclutter/meshy_noclutter/syn_saddle_node_lines_clutter/critical_point_detection: {level: degraded, reason: "the front matches the GT, but a flat relief (0.04x), as with the clean and cluttered inputs: front only"}
+noclutter/meshy_noclutter/syn_saddle_node_lines_clutter/critical_point_classification: {level: degraded, reason: "node and saddle shapes match the GT in the front view, but a flat relief (0.04x): front only"}
+noclutter/meshy_noclutter/syn_saddle_node_lines_clutter/swirl: {level: degraded, reason: "no rotation introduced, but a relief: front only"}

@@ -68,7 +68,8 @@ EVAL_CSVS = {
     "settings": ABL / "3d_eval_settings.csv",
     "cleaned": ABL / "3d_eval_cleaned.csv",
 }
-FULL_EVAL_CSVS = {"baseline": RESULTS / "3d_eval_full.csv", "seeds": ABL / "3d_eval_seeds.csv"}
+FULL_EVAL_CSVS = {"baseline": RESULTS / "3d_eval_full.csv", "seeds": ABL / "3d_eval_seeds.csv",
+                  "multiview": ABL / "3d_eval_multiview.csv", "noclutter": ABL / "3d_eval_noclutter.csv"}
 JUDGMENTS = Path("configs/task_judgments.yaml")
 
 TASKS = {
@@ -144,6 +145,12 @@ RUNS = [("baseline", m, m, "single view") for m in ("tripo", "meshy", "trellis2"
     ("multiview", "meshy_mv", "meshy", "multi-view input"),
     ("settings", "hunyuan3d_norembg", "hunyuan3d", "no background removal"),
 ] + [("cleaned", m, m, "cleaned input") for m in ("tripo", "meshy", "trellis2", "hunyuan3d")]
+RUNS_PASS2_VARIANTS = [  # Step 2.2 variants: four input views; the cluttered scenes with the clutter removed
+    ("multiview", "tripo_mv", "tripo", "multi-view input"),
+    ("multiview", "meshy_mv", "meshy", "multi-view input"),
+    ("noclutter", "tripo_noclutter", "tripo", "clutter removed"),
+    ("noclutter", "meshy_noclutter", "meshy", "clutter removed"),
+]
 SEED_LABELS = {
     "tripo": ["tripo_s43", "tripo_s44"],
     "meshy": ["meshy_r2", "meshy_r3"],
@@ -282,6 +289,7 @@ def main(case_set: str = "pilot") -> None:
         case_basis = {c.case_id: known[c.case_id] for c in pool if c.case_id in known}
         present = list(dict.fromkeys(evals["baseline"]["model"]))
         runs = [("baseline", m, m, "single view") for m in [m for m in MODELS if m in present] + [m for m in present if m not in MODELS]]
+        runs += [r for r in RUNS_PASS2_VARIANTS if r[0] in evals and r[1] in set(evals[r[0]]["model"])]
         missing = sorted(set(evals["baseline"]["case_id"]) - set(case_basis))
         if missing:
             print(f"WARNING: evaluated cases with no task basis, skipped: {', '.join(missing)}")
@@ -364,6 +372,80 @@ def _cell_or_dash(t: pd.DataFrame, model: str) -> str:
 def _pdb(sub: pd.DataFrame) -> tuple[int, int, int]:
     v = sub[sub["level"].isin(["pass", "degraded", "broken"])]["level"].value_counts()
     return v.get("pass", 0), v.get("degraded", 0), v.get("broken", 0)
+
+
+SCORED = ("pass", "degraded", "broken")
+
+
+def _paired(var: pd.DataFrame, ref: pd.DataFrame, ref_case: dict[str, str] | None = None) -> pd.DataFrame:
+    """Variant cells next to the reference run's level for the same model and task (both scored)."""
+    v = var[var["level"].isin(SCORED)].copy()
+    v["ref_case"] = v["case_id"].map(ref_case) if ref_case else v["case_id"]
+    r = ref[ref["level"].isin(SCORED)][["case_id", "model", "task", "level"]].rename(
+        columns={"case_id": "ref_case", "level": "ref_level"})
+    return v.merge(r, on=["ref_case", "model", "task"])
+
+
+def _pdb_txt(levels: pd.Series) -> str:
+    return "/".join(str(int((levels == lv).sum())) for lv in SCORED)
+
+
+def _changed(pairs: pd.DataFrame, ref_name: str, var_name: str) -> list[str]:
+    out = [f"| Model | Case | Task | {ref_name} | {var_name} | {var_name} evidence / reason |", "|---|---|---|---|---|---|"]
+    ch = pairs[pairs["level"] != pairs["ref_level"]]
+    for _, r in ch.iterrows():
+        out.append(f"| {MODEL_TXT.get(r['model'], r['model'])} | {r['case_id']} | {SHORT[r['task']]} | "
+                   f"{LEVEL_TXT[r['ref_level']]} | {LEVEL_TXT[r['level']]} | {r['evidence'] or r['reason']} |")
+    return out + ["", f"_Only cells whose level changed are listed; {len(pairs) - len(ch)} other compared cells are "
+                      "unchanged._", ""]
+
+
+def _variant_sections(df: pd.DataFrame, base: pd.DataFrame, models: list[str]) -> list[str]:
+    md: list[str] = []
+    mv = df[df["tag"] == "multiview"]
+    if not mv.empty:
+        md += ["## Four input views instead of one", "",
+               "Input: front/left/back/right renders of the GT (Tripo gets left and right swapped, the way its API reads "
+               "them). Rotated views are scored only on angle_45 and top, because the side and back were inputs. Counts are "
+               "Pass/Degraded/Broken over the cells scored in both runs; visual cells count only where a multi-view run "
+               "was judged (`configs/task_judgments.yaml`).", "",
+               "| Model | Scenes | Cells | One image P/D/B | Four views P/D/B | Depth Pass, one image → four views |",
+               "|---|---|---|---|---|---|"]
+        pairs_all = []
+        for m in models:
+            pairs = _paired(mv[mv["model"] == m], base)
+            if pairs.empty:
+                continue
+            pairs_all.append(pairs)
+            d = pairs[pairs["task"] == "depth_occlusion"]
+            md.append(f"| {MODEL_TXT.get(m, m)} | {pairs['case_id'].nunique()} | {len(pairs)} | "
+                      f"{_pdb_txt(pairs['ref_level'])} | {_pdb_txt(pairs['level'])} | "
+                      f"{int((d['ref_level'] == 'pass').sum())} → {int((d['level'] == 'pass').sum())} of {len(d)} |")
+        md += [""] + _changed(pd.concat(pairs_all, ignore_index=True), "One image", "Four views")
+    nc = df[df["tag"] == "noclutter"]
+    if not nc.empty:
+        base_of = dict((cl, cn) for cn, cl in CLUTTER_PAIRS)
+        md += ["## Clutter removed from the cluttered inputs (oracle cleaning)", "",
+               "The cluttered scenes re-run on the same render with the box, axes, colour bar and label left out. The "
+               "camera stays pulled back as in the cluttered figure, so the field is smaller in the frame than in the clean "
+               "base input. Counts are over cells scored in all three runs.", "",
+               "| Model | Case | Cells | Clean base input | Cluttered | Clutter removed |", "|---|---|---|---|---|---|"]
+        pairs_all = []
+        for m in models:
+            for cl in dict.fromkeys(nc[nc["model"] == m]["case_id"]):
+                v = nc[(nc["model"] == m) & (nc["case_id"] == cl)]
+                p_clut = _paired(v, base)
+                p_clean = _paired(v, base, base_of)
+                keep = set(p_clut["task"]) & set(p_clean["task"])
+                p_clut, p_clean = p_clut[p_clut["task"].isin(keep)], p_clean[p_clean["task"].isin(keep)]
+                if p_clut.empty:
+                    continue
+                pairs_all.append(p_clut)
+                md.append(f"| {MODEL_TXT.get(m, m)} | {cl} | {len(p_clut)} | {_pdb_txt(p_clean['ref_level'])} | "
+                          f"{_pdb_txt(p_clut['ref_level'])} | {_pdb_txt(p_clut['level'])} |")
+        if pairs_all:
+            md += [""] + _changed(pd.concat(pairs_all, ignore_index=True), "Cluttered", "Clutter removed")
+    return md
 
 
 def render_markdown(df: pd.DataFrame, case_set: str = "pilot") -> str:
@@ -469,6 +551,7 @@ def render_markdown(df: pd.DataFrame, case_set: str = "pilot") -> str:
                 md.append(f"| {MODEL_TXT.get(r['model'], r['model'])} | {cluttered} | {SHORT[r['task']]} | {LEVEL_TXT[c.iloc[0]['level']]} | "
                           f"{LEVEL_TXT[r['level']]} | {r['reason'] or r['evidence']} |")
         md += ["", f"_Only cells whose level changed are listed; {same} other applicable cells are unchanged._", ""]
+        md += _variant_sections(df, base, models)
 
     md += ["## Failure modes (Steps 1.3/1.3b) → tasks they break", "", "| Failure mode | Where seen | Tasks affected |", "|---|---|---|"]
     md += [f"| {a} | {b} | {c} |" for a, b, c in FAILURE_MODES]

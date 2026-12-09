@@ -28,9 +28,9 @@ The generator runners take `--set full` to run all 32 cases.
 
 * [`results/3d_eval_metrics.csv`](results/3d_eval_metrics.csv): per-reconstruction metrics (alignment, thickness, bloat, pieces, voxel IoU, DINOv2/SigLIP 2 similarity per view).
 * [`results/3d_eval_full.csv`](results/3d_eval_full.csv): the same metrics on the Pass 2 benchmark, for the cases reconstructed so far (all 12 synthetic scenes with Tripo and Meshy; the pilot cases with all four generators).
-* [`results/ablations/step1_3b_summary.md`](results/ablations/step1_3b_summary.md): run-to-run spread, multi-view vs. single-view, cleaned vs. raw input, generator settings.
+* [`results/ablations/step1_3b_summary.md`](results/ablations/step1_3b_summary.md): run-to-run spread, multi-view vs. single-view, cleaned vs. raw input, generator settings (pilot cases).
 * [`results/figure_task_matrix.md`](results/figure_task_matrix.md): task-by-task Pass / Degraded / Broken tables, what changes the outcome, and which failure modes break which tasks. Per-cell evidence is in [`figure_task_matrix.csv`](results/figure_task_matrix.csv).
-* [`results/figure_task_matrix_full.md`](results/figure_task_matrix_full.md): the same tables for the Pass 2 benchmark (all 12 synthetic scenes with Tripo and Meshy so far), plus the same field drawn in two encodings and cluttered vs. clean inputs. Per-cell evidence is in [`figure_task_matrix_full.csv`](results/figure_task_matrix_full.csv).
+* [`results/figure_task_matrix_full.md`](results/figure_task_matrix_full.md): the same tables for the Pass 2 benchmark (all 12 synthetic scenes with Tripo and Meshy so far), plus the same field drawn in two encodings, cluttered vs. clean inputs, four input views vs. one (10 scenes, Tripo and Meshy), and the cluttered inputs with the clutter left out. Per-cell evidence is in [`figure_task_matrix_full.csv`](results/figure_task_matrix_full.csv).
 * [`results/geometry_secondary_full.md`](results/geometry_secondary_full.md): the classic shape scores (Chamfer distance and F-score, after ICP and in the evaluation's pose) next to this benchmark's metrics and the task outcomes, with a calibration on copies of the ground truth whose task impact is known (pose error, relief, depth mirror, thickened tubes, convex hull). Per-run scores are in [`geometry_secondary_full.csv`](results/geometry_secondary_full.csv); the pilot runs, including the Step 1.3b variants, are in [`geometry_secondary.md`](results/geometry_secondary.md).
 * [`results/similarity_eval_full.md`](results/similarity_eval_full.md): how well DINOv2, SigLIP 2 and their weighted mix find figures with the same encoding, the same 2D/3D type or from a flow paper. Scores are P@5 and mAP against chance, broken down by label, 2D/3D and venue, with a sweep of the mixing weight. The 1,000-figure pilot is in [`similarity_eval_pilot.md`](results/similarity_eval_pilot.md).
 * [`results/vis30k_label_audit.json`](results/vis30k_label_audit.json): VIS30K label coverage.
@@ -104,6 +104,17 @@ uv run python -m src.tasks.task_probes --set full --calibrate
 uv run python -m src.tasks.task_probes --set full
 uv run python -m src.tasks.taxonomy --set full
 uv run python -m src.eval.geometry_secondary --set full
+
+# Pass 2 variants: four input views (GT renders) and the cluttered scenes with the clutter left out.
+# Run before task_probes / taxonomy --set full, which score them next to the single-view runs.
+uv run python -m src.benchmark.render_multiview_inputs --set full
+uv run python -m src.reconstruct.run_tripo --run --set full --views-dir data/ablations/multiview_inputs --swap-left-right --out-dir data/ablations/multiview/tripo
+uv run python -m src.reconstruct.run_meshy --set full --views-dir data/ablations/multiview_inputs --out-dir data/ablations/multiview/meshy
+uv run python -m src.eval.evaluate_3d --set full --runs tripo_mv=data/ablations/multiview/tripo meshy_mv=data/ablations/multiview/meshy --tag multiview
+# input_front_noclutter.png of each cluttered scene, copied to data/ablations/noclutter_inputs/<case_id>.png
+uv run python -m src.reconstruct.run_tripo --run --set full --case syn_swirl_vortex_clutter,syn_saddle_node_lines_clutter --input-dir data/ablations/noclutter_inputs --out-dir data/ablations/noclutter/tripo
+uv run python -m src.reconstruct.run_meshy --set full --case syn_swirl_vortex_clutter,syn_saddle_node_lines_clutter --input-dir data/ablations/noclutter_inputs --out-dir data/ablations/noclutter/meshy
+uv run python -m src.eval.evaluate_3d --set full --cases syn_swirl_vortex_clutter,syn_saddle_node_lines_clutter --runs tripo_noclutter=data/ablations/noclutter/tripo meshy_noclutter=data/ablations/noclutter/meshy --tag noclutter
 ```
 
 Each runner's docstring lists its options for seeds, multi-view input and output folders used by the Step 1.3b experiments.

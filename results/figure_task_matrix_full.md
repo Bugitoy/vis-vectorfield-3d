@@ -203,6 +203,71 @@ The cluttered inputs add a bounding box or frame, axes, a colour bar and a panel
 
 _Only cells whose level changed are listed; 15 other applicable cells are unchanged._
 
+## Four input views instead of one
+
+Input: front/left/back/right renders of the GT (Tripo gets left and right swapped, the way its API reads them). Rotated views are scored only on angle_45 and top, because the side and back were inputs. Counts are Pass/Degraded/Broken over the cells scored in both runs; visual cells count only where a multi-view run was judged (`configs/task_judgments.yaml`).
+
+| Model | Scenes | Cells | One image P/D/B | Four views P/D/B | Depth Pass, one image → four views |
+|---|---|---|---|---|---|
+| Tripo v3 | 10 | 50 | 22/26/2 | 40/10/0 | 3 → 8 of 10 |
+| Meshy 7.5 | 10 | 50 | 12/33/5 | 16/30/4 | 2 → 3 of 10 |
+
+| Model | Case | Task | One image | Four views | Four views evidence / reason |
+|---|---|---|---|---|---|
+| Tripo v3 | syn_swirl_vortex | Advection | Pass | Degraded | 9 pieces vs 14 GT tubes (64%); 9 pieces incl. fragments; bloat 0.94x |
+| Tripo v3 | syn_swirl_vortex | Speed comparison | Degraded | Pass | speed order front 0.87, rotated 0.99 (pass >= 0.85/0.87); coloured regions kept 95% |
+| Tripo v3 | syn_swirl_vortex | Depth/occlusion check | Degraded | Pass | depth order front 0.86, rotated 1.00 (pass >= 0.77/0.70; reversed < 0.38; relief-flat <= 0.25); thickness 0.97x GT |
+| Tripo v3 | syn_curved_stent_flow | Speed comparison | Degraded | Pass | speed order front 0.76, rotated 0.96 (pass >= 0.75/0.81); coloured regions kept 91% |
+| Tripo v3 | syn_arrow_glyphs | CP classification | Degraded | Pass | outflow at the source and inflow at the sink readable in the unseen 45 deg view; heads clean |
+| Tripo v3 | syn_arrow_glyphs | Advection | Degraded | Pass | source-to-sink arcs readable in the unseen 45 deg view |
+| Tripo v3 | syn_arrow_glyphs | Speed comparison | Degraded | Pass | speed order front 0.88, rotated 0.80 (pass >= 0.71/0.74); coloured regions kept 96% |
+| Tripo v3 | syn_arrow_glyphs | Depth/occlusion check | Degraded | Pass | depth order front 0.80, rotated 0.79 (pass >= 0.66/0.68; reversed < 0.37; relief-flat <= 0.40); thickness 1.04x GT |
+| Tripo v3 | syn_dipole_streamtubes | Speed comparison | Degraded | Pass | speed order front 0.89, rotated 0.82 (pass >= 0.66/0.78); coloured regions kept 95% |
+| Tripo v3 | syn_vortex_ribbons | Advection | Degraded | Pass | 5 pieces vs 6 GT tubes (83%); 5 pieces incl. fragments; bloat 0.95x |
+| Tripo v3 | syn_vortex_ribbons | Speed comparison | Degraded | Pass | speed order front 0.81, rotated 0.94 (pass >= 0.72/0.83); coloured regions kept 91% |
+| Tripo v3 | syn_vortex_ribbons | Depth/occlusion check | Degraded | Pass | depth order front 0.97, rotated 0.85 (pass >= 0.81/0.73; reversed < 0.56; relief-flat <= 0.24); thickness 0.96x GT |
+| Tripo v3 | syn_stream_surface | Advection | Degraded | Pass | the sheet is intact from every view (the single-view run's slots and holes on the hidden side are gone) and twists about the axis as in the GT |
+| Tripo v3 | syn_stream_surface | Speed comparison | Degraded | Pass | speed order front 0.80, rotated 0.90 (pass >= 0.77/0.82); coloured regions kept 94% |
+| Tripo v3 | syn_vortex_cone_glyphs | Depth/occlusion check | **Broken** | Degraded | depth order front 0.54, rotated 0.66 (pass >= 0.75/0.78; reversed < 0.45; relief-flat <= 0.24); thickness 0.99x GT |
+| Tripo v3 | syn_saddle_node_lines | Speed comparison | Pass | Degraded | speed order front 0.86, rotated 0.66 (pass >= 0.72/0.73); coloured regions kept 93% |
+| Tripo v3 | syn_spiral_saddle | Speed comparison | Degraded | Pass | speed order front 1.00, rotated 0.91 (pass >= 0.76/0.86); coloured regions kept 100% |
+| Tripo v3 | syn_spiral_saddle | Depth/occlusion check | Degraded | Pass | depth order front 0.88, rotated 0.90 (pass >= 0.68/0.78; reversed < 0.44; relief-flat <= 0.31); thickness 1.06x GT |
+| Tripo v3 | syn_lorenz_tangle | CP detection | Degraded | Pass | now 3D (1.15x; single view 0.34x): the lobe centres read as the eyes of the loops from every view; the origin saddle is unmarked, as in the GT |
+| Tripo v3 | syn_lorenz_tangle | CP classification | Degraded | Pass | loops wind around each lobe centre (spiral foci), and the side view shows the two lobes in different planes, as in the GT |
+| Tripo v3 | syn_lorenz_tangle | Swirl | Degraded | Pass | loops circle each lobe centre in every view; the side and top views match the GT |
+| Tripo v3 | syn_lorenz_tangle | Speed comparison | Degraded | Pass | speed order front 0.91, rotated 0.99 (pass >= 0.72/0.69); coloured regions kept 95% |
+| Tripo v3 | syn_lorenz_tangle | Depth/occlusion check | **Broken** | Pass | depth order front 0.95, rotated 0.96 (pass >= 0.73/0.62; reversed < 0.23; relief-flat <= 0.20); thickness 1.15x GT |
+| Meshy 7.5 | syn_dipole_streamtubes | CP detection | Degraded | Pass | now 3D (0.85x; single view 0.34x): both poles present in every view, with the tubes converging on them |
+| Meshy 7.5 | syn_dipole_streamtubes | CP classification | Degraded | Pass | the pole spheres keep their colours from every side (orange source, blue sink; the single-view run painted them half and half), and the tubes gather into the sink in the unseen 45 deg and top views |
+| Meshy 7.5 | syn_dipole_streamtubes | Swirl | Degraded | Pass | no rotation introduced: reads correctly as no swirl from every view |
+| Meshy 7.5 | syn_dipole_streamtubes | Depth/occlusion check | **Broken** | Degraded | depth order front 0.98, rotated 0.43 (pass >= 0.56/0.59; reversed < 0.25; relief-flat <= 0.27); thickness 0.85x GT |
+| Meshy 7.5 | syn_vortex_ribbons | Depth/occlusion check | Degraded | Pass | depth order front 0.97, rotated 0.76 (pass >= 0.81/0.73; reversed < 0.56; relief-flat <= 0.24); thickness 1.06x GT |
+| Meshy 7.5 | syn_saddle_node_lines | Advection | Degraded | Pass | 18 pieces vs 24 GT tubes (75%); 19 pieces incl. fragments; bloat 1.01x |
+| Meshy 7.5 | syn_spiral_saddle | Advection | Pass | Degraded | 18 pieces vs 9 GT tubes (200%); 18 pieces incl. fragments; bloat 1.13x |
+
+_Only cells whose level changed are listed; 70 other compared cells are unchanged._
+
+## Clutter removed from the cluttered inputs (oracle cleaning)
+
+The cluttered scenes re-run on the same render with the box, axes, colour bar and label left out. The camera stays pulled back as in the cluttered figure, so the field is smaller in the frame than in the clean base input. Counts are over cells scored in all three runs.
+
+| Model | Case | Cells | Clean base input | Cluttered | Clutter removed |
+|---|---|---|---|---|---|
+| Tripo v3 | syn_swirl_vortex_clutter | 4 | 2/2/0 | 2/2/0 | 2/2/0 |
+| Tripo v3 | syn_saddle_node_lines_clutter | 6 | 4/2/0 | 0/5/1 | 4/2/0 |
+| Meshy 7.5 | syn_swirl_vortex_clutter | 4 | 1/3/0 | 1/3/0 | 1/3/0 |
+| Meshy 7.5 | syn_saddle_node_lines_clutter | 6 | 0/5/1 | 0/5/1 | 0/5/1 |
+
+| Model | Case | Task | Cluttered | Clutter removed | Clutter removed evidence / reason |
+|---|---|---|---|---|---|
+| Tripo v3 | syn_saddle_node_lines_clutter | CP detection | Degraded | Pass | without the clutter the lines are 3D again (1.02x; cluttered input 0.34x, built into a frame): both spheres present, lines converging on the node from every view |
+| Tripo v3 | syn_saddle_node_lines_clutter | CP classification | Degraded | Pass | lines converge on the node from all sides (star in the side view, as in the GT) and bend at the saddle; one stray bent line at the top |
+| Tripo v3 | syn_saddle_node_lines_clutter | Swirl | Degraded | Pass | no rotation introduced: reads correctly as no swirl from every view |
+| Tripo v3 | syn_saddle_node_lines_clutter | Speed comparison | Degraded | Pass | speed order front 0.93, rotated 0.78 (pass >= 0.72/0.75); coloured regions kept 96% |
+| Tripo v3 | syn_saddle_node_lines_clutter | Depth/occlusion check | **Broken** | Degraded | depth order front 0.89, rotated 0.57 (pass >= 0.66/0.61; reversed < 0.28; relief-flat <= 0.31); thickness 1.02x GT |
+
+_Only cells whose level changed are listed; 15 other compared cells are unchanged._
+
 ## Failure modes (Steps 1.3/1.3b) → tasks they break
 
 | Failure mode | Where seen | Tasks affected |

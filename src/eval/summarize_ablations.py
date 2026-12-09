@@ -23,6 +23,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from src.reconstruct.pilot_cases import PILOT_FIVE
+
 RESULTS = Path("results")
 ABL = RESULTS / "ablations"
 
@@ -83,6 +85,9 @@ def load_runs() -> pd.DataFrame:
     if not frames:
         raise SystemExit("No evaluation CSVs found; run src.eval.evaluate_3d first.")
     out = pd.concat(frames, ignore_index=True)
+    # The variant tables also hold the Pass 2 scenes (Step 2.2); this summary covers the pilot cases only,
+    # which figure_task_matrix_full.md compares against the Pass 2 single-view runs instead.
+    out = out[out["case_id"].isin({c.case_id for c in PILOT_FIVE})].reset_index(drop=True)
     if all(f"dinov2_{v}" in out.columns for v in UNSEEN_IN_MV):
         out["dinov2_unseen_mean"] = out[[f"dinov2_{v}" for v in UNSEEN_IN_MV]].mean(axis=1)
     return out
