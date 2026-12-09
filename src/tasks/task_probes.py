@@ -31,7 +31,10 @@ into per-case Pass/Broken thresholds.
 Usage:
     uv run python -m src.tasks.task_probes --calibrate
     uv run python -m src.tasks.task_probes          # all synthetic runs in the evaluation CSVs
-Writes results/task_probes.csv (and results/task_probes_calibration.csv)
+    uv run python -m src.tasks.task_probes --set full --calibrate && uv run python -m src.tasks.task_probes --set full
+Writes results/task_probes.csv (and results/task_probes_calibration.csv); with --set full, the
+12-scene Pass 2 suite from results/3d_eval_full.csv -> results/task_probes_full.csv (and
+results/task_probes_calibration_full.csv)
 """
 
 from __future__ import annotations
@@ -49,7 +52,7 @@ from scipy.spatial.transform import Rotation
 
 from src.benchmark.vector_fields import _make_speed_ctf
 from src.eval.multiview_render import GLBSceneRenderer, extract_silhouette_mask
-from src.reconstruct.pilot_cases import PILOT_FIVE
+from src.reconstruct.pilot_cases import PILOT_FIVE, PilotCase, synthetic_cases
 
 RESULTS = Path("results")
 EVAL_CSVS = {
@@ -58,6 +61,7 @@ EVAL_CSVS = {
     "multiview": RESULTS / "ablations" / "3d_eval_multiview.csv",
     "settings": RESULTS / "ablations" / "3d_eval_settings.csv",
 }
+FULL_EVAL_CSVS = {"baseline": RESULTS / "3d_eval_full.csv"}  # single-view runs, as in the pilot
 RENDER = 256
 FRAME = 128
 SPEED_GRID, DEPTH_GRID = 8, 8
@@ -191,11 +195,15 @@ def _transformed_gt(gt_glb: Path, out: Path, diag: tuple[float, float, float]) -
     return out
 
 
-def calibrate() -> pd.DataFrame:
+def _cases(case_set: str) -> list[PilotCase]:
+    return [c for c in PILOT_FIVE if c.kind == "synthetic"] if case_set == "pilot" else synthetic_cases()
+
+
+def calibrate(cases: list[PilotCase]) -> pd.DataFrame:
     views = _views()
     rows = []
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
-        for case in [c for c in PILOT_FIVE if c.kind == "synthetic"]:
+        for case in cases:
             gt_r = GLBSceneRenderer(case.gt_glb, size=(RENDER, RENDER))
             gt_cells = render_cells(gt_r, views, np.eye(3))
             refs = {"exact_copy": (case.gt_glb, np.eye(3))}
@@ -215,11 +223,11 @@ def calibrate() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def run_all() -> pd.DataFrame:
+def run_all(cases: list[PilotCase], eval_csvs: dict[str, Path]) -> pd.DataFrame:
     views = _views()
-    syn = {c.case_id: c for c in PILOT_FIVE if c.kind == "synthetic"}
+    syn = {c.case_id: c for c in cases}
     rows, gt_cache = [], {}
-    for tag, csv in EVAL_CSVS.items():
+    for tag, csv in eval_csvs.items():
         if not csv.exists():
             continue
         df = pd.read_csv(csv)
@@ -238,9 +246,14 @@ def run_all() -> pd.DataFrame:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Speed-comparison and depth-order task probes (synthetic cases).")
     ap.add_argument("--calibrate", action="store_true", help="Probe transformed copies of the GT instead.")
+    ap.add_argument("--set", choices=["pilot", "full"], default="pilot",
+                    help="pilot = the 3 Pass 1 scenes and their ablations; full = the 12-scene Pass 2 suite.")
     args = ap.parse_args()
-    out = RESULTS / ("task_probes_calibration.csv" if args.calibrate else "task_probes.csv")
-    df = calibrate() if args.calibrate else run_all()
+    cases = _cases(args.set)
+    suffix = "_full" if args.set == "full" else ""
+    out = RESULTS / (f"task_probes_calibration{suffix}.csv" if args.calibrate else f"task_probes{suffix}.csv")
+    eval_csvs = FULL_EVAL_CSVS if args.set == "full" else EVAL_CSVS
+    df = calibrate(cases) if args.calibrate else run_all(cases, eval_csvs)
     df.to_csv(out, index=False)
     print(f"Wrote {out} ({len(df)} rows)")
 
