@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D vector-field figures: benchmark explorer</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>3D vector-field figures</h1>
+    <span class="sub">Can an image-to-3D model recover what a viewer needs?</span>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="search" id="tab-search">Figure search</button>
+    <button role="tab" data-tab="inspect" id="tab-inspect">3D inspector</button>
+    <button role="tab" data-tab="tasks" id="tab-tasks">Tasks &amp; failures</button>
+  </nav>
+</header>
+
+<main>
+  <!-- 1. Figure search ------------------------------------------------------------------------------>
+  <section id="panel-search" class="panel" role="tabpanel" hidden>
+    <div class="toolbar">
+      <form id="text-form" class="group grow">
+        <input id="text-q" type="search" placeholder="Describe a figure, e.g. 3D streamlines around a vortex" aria-label="Text query">
+        <button type="submit">Search text</button>
+      </form>
+      <div class="group">
+        <label class="button secondary">Upload image<input id="upload" type="file" accept="image/*" hidden></label>
+      </div>
+      <form id="id-form" class="group">
+        <input id="id-q" type="text" placeholder="VIS30K id, e.g. I26217Y2010" aria-label="VIS30K figure id" size="20">
+        <button type="submit" class="secondary">Go</button>
+        <button type="button" id="random" class="secondary">Random flow figure</button>
+      </form>
+    </div>
+    <div class="toolbar sub">
+      <label>Results per encoder
+        <select id="k"><option>5</option><option selected>10</option><option>15</option><option>20</option></select>
+      </label>
+      <label class="slider">Hybrid weight α (DINOv2 share)
+        <input id="alpha" type="range" min="0" max="1" step="0.05" value="0.5">
+        <output id="alpha-out">0.50</output>
+      </label>
+      <label><input id="same-paper" type="checkbox"> include the query's own paper</label>
+      <span id="search-status" class="status" aria-live="polite"></span>
+    </div>
+    <details class="presets" open>
+      <summary>The 20 real figures of the benchmark: click one to search from it</summary>
+      <div id="presets" class="strip"></div>
+    </details>
+    <div id="query" class="query"></div>
+    <div id="results" class="results"></div>
+  </section>
+
+  <!-- 2. 3D inspector -------------------------------------------------------------------------------->
+  <section id="panel-inspect" class="panel inspect" role="tabpanel" hidden>
+    <aside class="cases">
+      <input id="case-filter" type="search" placeholder="Filter cases" aria-label="Filter cases">
+      <div id="case-list"></div>
+    </aside>
+    <div class="inspect-main">
+      <div id="case-head" class="case-head"></div>
+      <div class="toolbar sub">
+        <span class="label">View</span>
+        <div id="view-buttons" class="seg"></div>
+        <label><input id="spin" type="checkbox"> spin</label>
+        <span class="hint">Drag to rotate (all views together), scroll to zoom, double-click to reset.</span>
+      </div>
+      <div id="viewers" class="viewers"></div>
+      <h3 class="sec">Runs of this case <span class="hint">tick up to 5 to show them in 3D · task levels: hover for the reason</span></h3>
+      <div id="run-table" class="table-wrap"></div>
+      <details id="task-text" class="task-text"></details>
+    </div>
+  </section>
+
+  <!-- 3. Tasks & failures --------------------------------------------------------------------------->
+  <section id="panel-tasks" class="panel" role="tabpanel" hidden>
+    <div class="toolbar">
+      <label>Figures
+        <select id="f-kind"><option value="">all</option><option value="synthetic">synthetic</option><option value="real">real</option></select>
+      </label>
+      <label>Variant <select id="f-tag"></select></label>
+      <div id="f-models" class="group checks"></div>
+      <label>Show
+        <select id="f-level">
+          <option value="">every level</option>
+          <option value="notpass">rows with a Degraded or Broken cell</option>
+          <option value="broken">rows with a Broken cell</option>
+        </select>
+      </label>
+      <input id="f-text" type="search" placeholder="Filter by case" aria-label="Filter by case">
+    </div>
+    <div id="task-summary" class="summary"></div>
+    <div id="task-matrix" class="table-wrap"></div>
+    <h3 class="sec">Which measured failures go with which broken tasks <span class="hint">synthetic runs; † = set by the rubric from the same measurement</span></h3>
+    <div id="failure-table" class="table-wrap"></div>
+  </section>
+</main>
+
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<div id="overlay" class="overlay" hidden><div class="overlay-box"><button id="overlay-close" class="secondary">Close</button><img id="overlay-img" alt=""></div></div>
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>

@@ -50,6 +50,7 @@ The generator runners take `--set full` to run all 37 cases.
 | `src/tasks/` | Calibrated speed/depth probes and the viewer-task table |
 | `configs/` | Benchmark settings, manual alignment overrides and visual task judgments, each with its reason |
 | `results/` | Tables, and the gallery images shown below |
+| `app/` | The interactive explorer (local web app; see below) |
 
 `data/` (VIS30K images, ground-truth meshes, reconstructions) is not tracked; the scripts below rebuild it.
 
@@ -135,6 +136,23 @@ uv run python -m src.eval.evaluate_3d --set full --cases syn_arrow_glyphs --inpu
 ```
 
 Each runner's docstring lists its options for seeds, multi-view input and output folders used by the Step 1.3b experiments.
+
+## Interactive explorer
+
+A local web app over the results above, for looking at the reconstructions rather than their tables:
+
+```sh
+uv run python app/demo.py            # then open http://127.0.0.1:7860
+uv run python app/demo.py --prepare  # optional: build the mesh cache for every run first (~25 min)
+```
+
+It has three tabs:
+
+1. **Figure search.** Search VIS30K by figure (one of the 20 benchmark figures, a VIS30K id or a random flow figure), by uploading an image, or by text. DINOv2, SigLIP 2 and their weighted mix are shown side by side, and a slider sets the mix weight. Each result carries its VIS30K encoding and dimension labels and, for the 367 labelled figures, the viewer tasks it supports. Labels shared with the query are highlighted.
+2. **3D inspector.** The ground truth and up to five reconstructions of a case, side by side, in the pose the evaluation aligned them to. All views turn together under one camera, with preset views matching the render sheets. A table gives each run's metrics and task levels; hover over a level to see why it was given.
+3. **Tasks and failures.** The Pass / Degraded / Broken matrix, filtered by figure kind, variant, model and level, with per-model totals and seed brackets. Below it is the table of failures against tasks.
+
+The app needs nothing beyond the project's dependencies: it runs on Python's standard-library HTTP server with a small WebGL viewer, and it listens on 127.0.0.1 only. It reads the result tables, `data/` (meshes, VIS30K images and the embedding index) and the locally cached DINOv2 and SigLIP 2 weights. It never downloads anything. The first time a mesh is shown, it is decimated to 300k faces and cached in `data/app_cache/`, which takes up to about 20 s for the largest meshes. The eval tables do not store the pose of real-figure runs, so the app recomputes it once with the evaluator's own alignment.
 
 ## Benchmarking a new generator
 
