@@ -12,7 +12,7 @@ PNGs) as the default. These options redirect a run to a variant without touching
   --swap-left-right send left as 'right' and right as 'left' (Tripo and Hunyuan3D do not document
                     which side 'left' is; the mirror check in src/eval/mirror_check.py tells.
                     Tripo v3 needs it: it reads 'left' as the object's own left side)
-  --set pilot|full  pilot = the 5 Pass 1 cases (default); full = the Pass 2 benchmark (12 synthetic +
+  --set pilot|full  pilot = the 5 Pass 1 cases (default); full = the Pass 2 benchmark (17 synthetic +
                     20 real, src/reconstruct/pilot_cases.benchmark_cases)
   --case ID[,ID]    only these cases, from either set (default: all of --set, or all that have the
                     needed inputs)

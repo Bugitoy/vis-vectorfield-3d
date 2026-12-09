@@ -329,7 +329,7 @@ def _parse_args() -> argparse.Namespace:
         "--set",
         choices=["pilot", "full"],
         default="pilot",
-        help="pilot = the 5 Pass 1 cases -> 3d_eval_metrics.csv; full = the Pass 2 benchmark (12 synthetic + "
+        help="pilot = the 5 Pass 1 cases -> 3d_eval_metrics.csv; full = the Pass 2 benchmark (17 synthetic + "
         "20 real) -> 3d_eval_full.csv (default: %(default)s).",
     )
     ap.add_argument(

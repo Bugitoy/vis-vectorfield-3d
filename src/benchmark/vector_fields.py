@@ -22,6 +22,14 @@ difference within a pair:
 Clutter variants share their base case's ground truth; only the input image gains a bounding box,
 3D axes with ticks, a colour bar and a panel label (see SYNTHETIC_CASES):
  11. syn_swirl_vortex_clutter, 12. syn_saddle_node_lines_clutter
+
+Encoding x shading set (CUE_GRID): the dipole, the swirl vortex and the Burgers vortex, each as thin
+lines, tubes and glyphs. Five scenes fill the grid's gaps:
+ 13. syn_dipole_lines        : the dipole streamtubes' curves as thin lines
+ 14. syn_swirl_vortex_lines  : the swirl vortex tubes' curves as thin lines
+ 15. syn_swirl_vortex_arrows : the swirl vortex as 80 arrow glyphs (like the dipole's)
+ 16. syn_burgers_lines       : 14 Burgers vortex streamlines as thin lines
+ 17. syn_burgers_tubes       : the same 14 streamlines as tubes
 """
 
 from __future__ import annotations
@@ -240,6 +248,28 @@ def swirl_vortex_field(x, y, z):
 
 def build_swirl_vortex() -> tuple[vtk.vtkPolyData, dict]:
     """Helical upward tornado/vortex with open interior spacing and radial speed gradient."""
+    colored, vmin, vmax = _swirl_vortex_tubes(tube_radius=0.032, sides=18)
+
+    tasks_gt = {
+        "case_id": "syn_swirl_vortex",
+        "title": "3D Swirling Streamtube Vortex",
+        "encoding": "streamtubes",
+        "forsberg_chen_laidlaw_2009_tasks": {
+            "critical_point_detection": "No isolated 3D stagnation point; continuous curved vortex core axis along Y.",
+            "critical_point_classification": "N/A (helical vortex core line, non-zero axial upward velocity).",
+            "advection_tracking": "14 distinct streamtubes spiral counter-clockwise upward from y=-0.95 to y=+1.1 without crossing or fusing.",
+            "swirling_detection": "Strong counter-clockwise swirling/vorticity around the curved central axis.",
+            "speed_comparison": "Inner core streamtubes are significantly faster (warm orange/red) than outer flared streamtubes (cool blue/cyan).",
+        },
+        "depth_occlusion_check": "Inner fast red/yellow spiral wraps inside outer blue/cyan helix with clear 3D gaps visible when rotated.",
+        "expected_challenge": "Single-image 3D generators often fuse separated helical tubes into a solid funnel/cone blob.",
+        "speed_range": [vmin, vmax],
+    }
+    return colored, tasks_gt
+
+
+def _swirl_vortex_tubes(tube_radius: float, sides: int) -> tuple[vtk.vtkPolyData, float, float]:
+    """The 14 swirl-vortex streamlines as capped speed-coloured tubes (thin lines at radius 0.008)."""
     field = _make_image_vector_field(48, (-1.2, 1.2, -1.1, 1.1, -1.2, 1.2), swirl_vortex_field)
 
     # Seed two concentric rings near bottom so streamlines stay well-separated with open gaps
@@ -263,32 +293,15 @@ def build_swirl_vortex() -> tuple[vtk.vtkPolyData, dict]:
 
     tube = vtk.vtkTubeFilter()
     tube.SetInputConnection(tracer.GetOutputPort())
-    tube.SetRadius(0.032)
-    tube.SetNumberOfSides(18)
+    tube.SetRadius(tube_radius)
+    tube.SetNumberOfSides(sides)
     tube.CappingOn()  # Watertight capped streamtubes
     tube.Update()
 
     raw_poly = tube.GetOutput()
     spd = numpy_support.vtk_to_numpy(raw_poly.GetPointData().GetArray("Speed"))
     vmin, vmax = float(np.percentile(spd, 5)), float(np.percentile(spd, 95))
-    colored = _bake_scalar_rgba(raw_poly, "Speed", vmin, vmax)
-
-    tasks_gt = {
-        "case_id": "syn_swirl_vortex",
-        "title": "3D Swirling Streamtube Vortex",
-        "encoding": "streamtubes",
-        "forsberg_chen_laidlaw_2009_tasks": {
-            "critical_point_detection": "No isolated 3D stagnation point; continuous curved vortex core axis along Y.",
-            "critical_point_classification": "N/A (helical vortex core line, non-zero axial upward velocity).",
-            "advection_tracking": "14 distinct streamtubes spiral counter-clockwise upward from y=-0.95 to y=+1.1 without crossing or fusing.",
-            "swirling_detection": "Strong counter-clockwise swirling/vorticity around the curved central axis.",
-            "speed_comparison": "Inner core streamtubes are significantly faster (warm orange/red) than outer flared streamtubes (cool blue/cyan).",
-        },
-        "depth_occlusion_check": "Inner fast red/yellow spiral wraps inside outer blue/cyan helix with clear 3D gaps visible when rotated.",
-        "expected_challenge": "Single-image 3D generators often fuse separated helical tubes into a solid funnel/cone blob.",
-        "speed_range": [vmin, vmax],
-    }
-    return colored, tasks_gt
+    return _bake_scalar_rgba(raw_poly, "Speed", vmin, vmax), vmin, vmax
 
 
 # ---------------------------------------------------------------------------
@@ -669,7 +682,7 @@ def _ribbon_grid(vec, pts: np.ndarray, half_width: float) -> np.ndarray:
 # ---------------------------------------------------------------------------
 # Case 4: the arrow-glyph dipole drawn as streamtubes (encoding pair with case 3)
 # ---------------------------------------------------------------------------
-def build_dipole_streamtubes() -> tuple[vtk.vtkPolyData, dict]:
+def _dipole_curves() -> list[tuple[np.ndarray, np.ndarray]]:
     def stop(p):
         return (np.linalg.norm(p - DIPOLE_SINK) < 0.12 or abs(p[0]) > 1.3 or abs(p[1]) > 1.0 or abs(p[2]) > 1.0)
 
@@ -678,9 +691,18 @@ def build_dipole_streamtubes() -> tuple[vtk.vtkPolyData, dict]:
         pts, spd = _trace(dipole_field, DIPOLE_SOURCE + 0.14 * d, 0.02, 500, stop)
         if len(pts) >= 10:
             curves.append((pts, spd))
-    tubes, speed_range = _tubes(curves, radius=0.022, sides=14)
+    return curves
+
+
+def _dipole_tubes(curves: list[tuple[np.ndarray, np.ndarray]], radius: float, sides: int) -> tuple[vtk.vtkPolyData, list[float]]:
+    tubes, speed_range = _tubes(curves, radius=radius, sides=sides)
     poles = [_marker(DIPOLE_SOURCE, 0.09, (230, 80, 30)), _marker(DIPOLE_SINK, 0.09, (35, 95, 210))]
-    combined = _rotate(_append_polydatas([tubes, *poles]), rx=14.0, ry=22.0)  # same pose as case 3
+    return _rotate(_append_polydatas([tubes, *poles]), rx=14.0, ry=22.0), speed_range  # same pose as case 3
+
+
+def build_dipole_streamtubes() -> tuple[vtk.vtkPolyData, dict]:
+    curves = _dipole_curves()
+    combined, speed_range = _dipole_tubes(curves, radius=0.022, sides=14)
 
     tasks_gt = {
         "case_id": "syn_dipole_streamtubes",
@@ -965,6 +987,169 @@ def build_lorenz_tangle() -> tuple[vtk.vtkPolyData, dict]:
 
 
 # ---------------------------------------------------------------------------
+# Cases 13-17: fill the encoding grid (3 fields x thin lines / tubes / glyphs), so encoding can be
+# compared on one field and line width separated from glyphs. Lines are tubes of radius 0.008 like
+# the saddle-node and Lorenz lines; every scene keeps the pose of its field's existing scenes.
+# ---------------------------------------------------------------------------
+def build_dipole_lines() -> tuple[vtk.vtkPolyData, dict]:
+    curves = _dipole_curves()
+    combined, speed_range = _dipole_tubes(curves, radius=0.008, sides=8)
+    tasks_gt = {
+        "case_id": "syn_dipole_lines",
+        "title": "3D Dipole (Thin Streamlines)",
+        "encoding": "streamlines",
+        "pair_case": "syn_dipole_streamtubes",
+        "forsberg_chen_laidlaw_2009_tasks": {
+            "critical_point_detection": "Two critical points: the orange sphere (left) and the blue sphere (right), the same field and pose as syn_arrow_glyphs.",
+            "critical_point_classification": "Left = source (all lines leave it); right = sink (lines arrive at it).",
+            "advection_tracking": f"{len(curves)} thin lines leave the source in all 3D directions and arc into the sink (the curves of syn_dipole_streamtubes).",
+            "swirling_detection": "No swirling (irrotational dipole).",
+            "speed_comparison": "Fastest (red) next to the two poles and on the axis between them; slowest (blue) on the wide outer arcs.",
+        },
+        "depth_occlusion_check": "Lines fan out in front of and behind the pole axis; front and back arcs overlap in the front view and separate when rotated.",
+        "expected_challenge": "The streamtube dipole with lines a third as thick: tests whether line width alone changes the depth a generator keeps.",
+        "speed_range": speed_range,
+    }
+    return combined, tasks_gt
+
+
+def build_swirl_vortex_lines() -> tuple[vtk.vtkPolyData, dict]:
+    colored, vmin, vmax = _swirl_vortex_tubes(tube_radius=0.008, sides=8)
+    tasks_gt = {
+        "case_id": "syn_swirl_vortex_lines",
+        "title": "Swirl Vortex (Thin Streamlines)",
+        "encoding": "streamlines",
+        "pair_case": "syn_swirl_vortex",
+        "forsberg_chen_laidlaw_2009_tasks": {
+            "critical_point_detection": "No isolated 3D stagnation point; continuous curved vortex core axis along Y.",
+            "critical_point_classification": "N/A (helical vortex core line, non-zero axial upward velocity).",
+            "advection_tracking": "14 thin lines spiral counter-clockwise upward from y=-0.95 to y=+1.1 without crossing (the curves of syn_swirl_vortex).",
+            "swirling_detection": "Strong counter-clockwise swirling/vorticity around the curved central axis.",
+            "speed_comparison": "Inner lines are faster (warm orange/red) than the outer flared lines (cool blue/cyan).",
+        },
+        "depth_occlusion_check": "The inner spiral wraps inside the outer helix; lines in front cross those behind in the front view and separate when rotated.",
+        "expected_challenge": "The pilot vortex with lines a quarter as thick as its tubes: tests whether thin lines lose the depth tubes keep.",
+        "speed_range": [vmin, vmax],
+    }
+    return colored, tasks_gt
+
+
+def _rotation(rx: float, ry: float) -> np.ndarray:
+    a, b = np.radians(rx), np.radians(ry)
+    rot_x = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
+    rot_y = np.array([[np.cos(b), 0, np.sin(b)], [0, 1, 0], [-np.sin(b), 0, np.cos(b)]])
+    return rot_x @ rot_y
+
+
+def build_swirl_vortex_arrows() -> tuple[vtk.vtkPolyData, dict]:
+    """The swirl vortex as 80 arrows like the dipole's. The scene keeps the tubes' pose; only the
+    sampling grid is turned (14 deg about x, 22 deg about y), so arrows don't hide behind each other."""
+    rot = _rotation(14.0, 22.0)
+    grid = np.array([[x, y, z] for x in np.linspace(-0.66, 0.66, 4)
+                     for y in np.linspace(-0.9, 0.9, 5) for z in np.linspace(-0.66, 0.66, 4)]) @ rot.T
+    pts = vtk.vtkPoints()
+    vecs = vtk.vtkFloatArray()
+    vecs.SetNumberOfComponents(3)
+    vecs.SetName("Velocity")
+    spds = vtk.vtkFloatArray()
+    spds.SetName("Speed")
+    for p in grid:
+        v = np.array(swirl_vortex_field(p[0], p[1], p[2]), dtype=np.float64)
+        pts.InsertNextPoint(*p)
+        vecs.InsertNextTuple3(*v)
+        spds.InsertNextValue(float(np.linalg.norm(v)))
+    cloud = vtk.vtkPolyData()
+    cloud.SetPoints(pts)
+    cloud.GetPointData().SetVectors(vecs)
+    cloud.GetPointData().SetScalars(spds)
+
+    arrow = vtk.vtkArrowSource()  # the dipole arrows' shape and size
+    arrow.SetTipResolution(18)
+    arrow.SetShaftResolution(14)
+    arrow.SetTipLength(0.38)
+    arrow.SetTipRadius(0.14)
+    arrow.SetShaftRadius(0.055)
+    glyph = vtk.vtkGlyph3D()
+    glyph.SetSourceConnection(arrow.GetOutputPort())
+    glyph.SetInputData(cloud)
+    glyph.SetVectorModeToUseVector()
+    glyph.OrientOn()
+    glyph.SetScaleModeToDataScalingOff()
+    glyph.SetScaleFactor(0.28)
+    glyph.Update()
+    raw = glyph.GetOutput()
+    spd = numpy_support.vtk_to_numpy(raw.GetPointData().GetArray("Speed"))
+    vmin, vmax = float(np.percentile(spd, 5)), float(np.percentile(spd, 95))
+    colored = _bake_scalar_rgba(raw, "Speed", vmin, vmax)
+
+    tasks_gt = {
+        "case_id": "syn_swirl_vortex_arrows",
+        "title": "Swirl Vortex Arrow Glyphs (80)",
+        "encoding": "arrow_glyphs",
+        "pair_case": "syn_swirl_vortex",
+        "forsberg_chen_laidlaw_2009_tasks": {
+            "critical_point_detection": "No isolated 3D stagnation point; the arrows circle a curved vertical core line.",
+            "critical_point_classification": "N/A (vortex core line with upward axial flow).",
+            "advection_tracking": "Arrows point upward and counter-clockwise around the core: particles rise while circling it, as along the swirl-vortex tubes.",
+            "swirling_detection": "Strong counter-clockwise swirl around the vertical core (seen from above).",
+            "speed_comparison": "Arrows near the core are fastest (warm); those farthest from it are slowest (blue).",
+        },
+        "depth_occlusion_check": "80 separate arrows on a tilted 4 x 5 x 4 grid, with open space between every glyph.",
+        "expected_challenge": "The swirl vortex as sparse glyphs, like the 80 dipole arrows: tests whether glyphs lose the depth its tubes keep.",
+        "speed_range": [vmin, vmax],
+    }
+    return colored, tasks_gt
+
+
+def _burgers_curves() -> list[tuple[np.ndarray, np.ndarray]]:
+    """14 streamlines of the Burgers-type vortex from two rings at the bottom (6 inner, 8 outer)."""
+    def vec(p):
+        return np.array(burgers_vortex_field(p[0], p[1], p[2]), dtype=np.float64)
+
+    def stop(p):
+        return p[1] > 0.9 or np.hypot(p[0], p[2]) > 1.0
+
+    seeds = [(r * np.cos(a), -0.9, r * np.sin(a))
+             for r, n, off in ((0.25, 6, 0.0), (0.6, 8, 0.25)) for a in off + 2.0 * np.pi * np.arange(n) / n]
+    return [_trace(vec, s, 0.02, 600, stop) for s in seeds]
+
+
+def _burgers_tasks(case_id: str, title: str, encoding: str, noun: str, challenge: str, speed_range: list[float]) -> dict:
+    return {
+        "case_id": case_id,
+        "title": title,
+        "encoding": encoding,
+        "pair_case": "syn_stream_surface",
+        "forsberg_chen_laidlaw_2009_tasks": {
+            "critical_point_detection": "No isolated critical point; vertical vortex core line through the centre (the vortex of syn_stream_surface and syn_vortex_cone_glyphs).",
+            "critical_point_classification": "N/A (vortex core line with upward axial flow).",
+            "advection_tracking": f"14 {noun} start on two rings at the bottom (6 inner, 8 outer) and spiral counter-clockwise upward while drifting toward the axis; the inner ones wind about 2 turns, the outer ones about 1.2.",
+            "swirling_detection": "Counter-clockwise swirl about the vertical axis (seen from above).",
+            "speed_comparison": "The outer ring is fastest (warm) all the way up; the inner ring slows (cooler, bluest at the top) as it closes in on the axis.",
+        },
+        "depth_occlusion_check": f"The {noun} pass in front of and behind the axis; the front view shows crossing spirals that separate when rotated.",
+        "expected_challenge": challenge,
+        "speed_range": speed_range,
+    }
+
+
+def build_burgers_tubes() -> tuple[vtk.vtkPolyData, dict]:
+    tubes, speed_range = _tubes(_burgers_curves(), radius=0.022, sides=14)
+    tasks_gt = _burgers_tasks("syn_burgers_tubes", "Burgers Vortex Streamtubes", "streamtubes", "tubes",
+                              "The vortex of the stream surface and the cone glyphs as streamtubes: completes its encoding row.",
+                              speed_range)
+    return _rotate(tubes, rx=12.0), tasks_gt  # same pose as cases 6 and 7
+
+
+def build_burgers_lines() -> tuple[vtk.vtkPolyData, dict]:
+    lines, speed_range = _tubes(_burgers_curves(), radius=0.008, sides=8)
+    tasks_gt = _burgers_tasks("syn_burgers_lines", "Burgers Vortex (Thin Streamlines)", "streamlines", "thin lines",
+                              "The Burgers vortex tubes at a third of the width: tests whether line width alone changes the depth kept.",
+                              speed_range)
+    return _rotate(lines, rx=12.0), tasks_gt
+
+
+# ---------------------------------------------------------------------------
 # Registry. Clutter variants reuse their base builder (same ground truth); generate_gt adds the
 # clutter to the input render only.
 # ---------------------------------------------------------------------------
@@ -985,6 +1170,25 @@ SYNTHETIC_CASES: dict[str, dict] = {
                                  "clutter": {"label": "(a)"}},
     "syn_saddle_node_lines_clutter": {"builder": build_saddle_node_lines, "base": "syn_saddle_node_lines",
                                       "clutter": {"label": "(b)"}},
+    "syn_dipole_lines": {"builder": build_dipole_lines},
+    "syn_swirl_vortex_lines": {"builder": build_swirl_vortex_lines},
+    "syn_swirl_vortex_arrows": {"builder": build_swirl_vortex_arrows},
+    "syn_burgers_lines": {"builder": build_burgers_lines},
+    "syn_burgers_tubes": {"builder": build_burgers_tubes},
+}
+
+# The encoding x shading set: one field per row, one encoding per column. Each scene is also rendered
+# flat-shaded (render_shading_inputs.py) on the same ground truth, so shading is the only change.
+CUE_GRID: dict[tuple[str, str], str] = {
+    ("dipole", "lines"): "syn_dipole_lines",
+    ("dipole", "tubes"): "syn_dipole_streamtubes",
+    ("dipole", "glyphs"): "syn_arrow_glyphs",
+    ("swirl vortex", "lines"): "syn_swirl_vortex_lines",
+    ("swirl vortex", "tubes"): "syn_swirl_vortex",
+    ("swirl vortex", "glyphs"): "syn_swirl_vortex_arrows",
+    ("Burgers vortex", "lines"): "syn_burgers_lines",
+    ("Burgers vortex", "tubes"): "syn_burgers_tubes",
+    ("Burgers vortex", "glyphs"): "syn_vortex_cone_glyphs",
 }
 
 PILOT_CASES = {k: SYNTHETIC_CASES[k]["builder"] for k in ("syn_swirl_vortex", "syn_curved_stent_flow", "syn_arrow_glyphs")}
