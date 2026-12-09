@@ -437,7 +437,7 @@ function renderViewers() {
   box.textContent = "";
   const tiles = [];
   if (d.has_gt) tiles.push({ run: "gt", name: "Ground truth (VTK)", color: "var(--ink)", info: "" });
-  else box.append(h("div", { class: "vtile" }, h("div", { class: "vhead" }, h("b", {}, "Input figure"), h("span", { class: "m" }, "no ground truth")),
+  else box.append(h("div", { class: "vtile" }, h("div", { class: "vhead" }, h("b", {}, "Input figure (2D image)"), h("span", { class: "m", "data-tip": "Real figures have no 3D ground truth, so this tile is the flat input image; the reconstructions next to it rotate" }, "no 3D ground truth")),
     h("img", { src: `/api/input?case=${d.case_id}`, alt: "input", style: "width:100%;aspect-ratio:1/1;object-fit:contain;display:block" })));
   for (const r of d.runs) {
     if (!Inspect.selected.has(r.run_id)) continue;
