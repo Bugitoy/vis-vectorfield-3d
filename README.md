@@ -27,6 +27,7 @@ The generator runners take `--set full` to run all 32 cases.
 ## Results
 
 * [`results/3d_eval_metrics.csv`](results/3d_eval_metrics.csv): per-reconstruction metrics (alignment, thickness, bloat, pieces, voxel IoU, DINOv2/SigLIP 2 similarity per view).
+* [`results/3d_eval_full.csv`](results/3d_eval_full.csv): the same metrics on the Pass 2 benchmark, for the cases reconstructed so far (all 12 synthetic scenes with Tripo and Meshy; the pilot cases with all four generators).
 * [`results/ablations/step1_3b_summary.md`](results/ablations/step1_3b_summary.md): run-to-run spread, multi-view vs. single-view, cleaned vs. raw input, generator settings.
 * [`results/figure_task_matrix.md`](results/figure_task_matrix.md): task-by-task Pass / Degraded / Broken tables, what changes the outcome, and which failure modes break which tasks. Per-cell evidence is in [`figure_task_matrix.csv`](results/figure_task_matrix.csv).
 * [`results/similarity_eval_full.md`](results/similarity_eval_full.md): how well DINOv2, SigLIP 2 and their weighted mix find figures with the same encoding, the same 2D/3D type or from a flow paper. Scores are P@5 and mAP against chance, broken down by label, 2D/3D and venue, with a sweep of the mixing weight. The 1,000-figure pilot is in [`similarity_eval_pilot.md`](results/similarity_eval_pilot.md).
@@ -90,6 +91,12 @@ uv run python -m src.similarity.extract_embeddings --manifest data/vis30k/manife
 uv run python -m src.similarity.eval_similarity --tag full --include-same-paper
 uv run python -m src.data.curate_real_figures rank --tag full
 uv run python -m src.data.curate_real_figures export --tag full
+
+# Pass 2: reconstruction benchmark (12 synthetic scenes + 20 real figures; cases without meshes are skipped)
+uv run python -m src.reconstruct.run_tripo --run --set full
+uv run python -m src.reconstruct.run_meshy --set full
+uv run python -m src.reconstruct.verify_meshes --set full
+uv run python -m src.eval.evaluate_3d --set full
 ```
 
 Each runner's docstring lists its options for seeds, multi-view input and output folders used by the Step 1.3b experiments.
