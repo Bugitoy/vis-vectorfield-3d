@@ -1,0 +1,43 @@
+mode,mode_label,runs_with_mode,task,cells,pass,degraded,broken,severity,set_by_rubric
+relief,Relief: thickness < 0.35x GT,17,critical_point_detection,13,0,12,1,0.538,True
+relief,Relief: thickness < 0.35x GT,17,critical_point_classification,13,0,11,2,0.577,True
+relief,Relief: thickness < 0.35x GT,17,advection,17,1,15,1,0.5,True
+relief,Relief: thickness < 0.35x GT,17,swirl,17,0,16,1,0.529,True
+relief,Relief: thickness < 0.35x GT,17,speed,17,0,15,2,0.559,False
+relief,Relief: thickness < 0.35x GT,17,depth_occlusion,17,0,0,17,1.0,True
+fused,Tubes fused: < 75% kept as pieces,26,critical_point_detection,12,4,8,0,0.333,False
+fused,Tubes fused: < 75% kept as pieces,26,critical_point_classification,12,4,8,0,0.333,False
+fused,Tubes fused: < 75% kept as pieces,26,advection,26,0,25,1,0.519,True
+fused,Tubes fused: < 75% kept as pieces,26,swirl,26,15,11,0,0.212,False
+fused,Tubes fused: < 75% kept as pieces,26,speed,26,4,20,2,0.462,False
+fused,Tubes fused: < 75% kept as pieces,26,depth_occlusion,26,5,13,8,0.558,False
+shattered,Shattered: > 3x the GT's pieces,2,critical_point_detection,0,0,0,0,,False
+shattered,Shattered: > 3x the GT's pieces,2,critical_point_classification,0,0,0,0,,False
+shattered,Shattered: > 3x the GT's pieces,2,advection,2,0,2,0,0.5,True
+shattered,Shattered: > 3x the GT's pieces,2,swirl,2,2,0,0,0.0,False
+shattered,Shattered: > 3x the GT's pieces,2,speed,2,0,1,1,0.75,False
+shattered,Shattered: > 3x the GT's pieces,2,depth_occlusion,2,0,2,0,0.5,False
+bloated,Bloated: surface ≥ 1.3x GT,7,critical_point_detection,5,3,2,0,0.2,False
+bloated,Bloated: surface ≥ 1.3x GT,7,critical_point_classification,5,3,2,0,0.2,False
+bloated,Bloated: surface ≥ 1.3x GT,7,advection,7,0,6,1,0.571,True
+bloated,Bloated: surface ≥ 1.3x GT,7,swirl,7,3,4,0,0.286,False
+bloated,Bloated: surface ≥ 1.3x GT,7,speed,7,2,4,1,0.429,False
+bloated,Bloated: surface ≥ 1.3x GT,7,depth_occlusion,7,1,4,2,0.571,False
+reversed,Depth reversed (front view),4,critical_point_detection,3,0,2,1,0.667,False
+reversed,Depth reversed (front view),4,critical_point_classification,3,0,1,2,0.833,False
+reversed,Depth reversed (front view),4,advection,4,0,3,1,0.625,False
+reversed,Depth reversed (front view),4,swirl,4,0,3,1,0.625,False
+reversed,Depth reversed (front view),4,speed,4,0,1,3,0.875,False
+reversed,Depth reversed (front view),4,depth_occlusion,4,0,0,4,1.0,True
+colour_lost,Colour lost: < 50% of regions kept,1,critical_point_detection,1,0,0,1,1.0,False
+colour_lost,Colour lost: < 50% of regions kept,1,critical_point_classification,1,0,0,1,1.0,False
+colour_lost,Colour lost: < 50% of regions kept,1,advection,1,0,0,1,1.0,False
+colour_lost,Colour lost: < 50% of regions kept,1,swirl,1,0,0,1,1.0,False
+colour_lost,Colour lost: < 50% of regions kept,1,speed,1,0,0,1,1.0,True
+colour_lost,Colour lost: < 50% of regions kept,1,depth_occlusion,1,0,0,1,1.0,False
+none,None of these,22,critical_point_detection,12,12,0,0,0.0,False
+none,None of these,22,critical_point_classification,12,10,2,0,0.083,False
+none,None of these,22,advection,22,17,5,0,0.114,False
+none,None of these,22,swirl,22,22,0,0,0.0,False
+none,None of these,22,speed,22,10,12,0,0.273,False
+none,None of these,22,depth_occlusion,22,12,9,1,0.25,False
