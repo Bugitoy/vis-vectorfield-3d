@@ -31,6 +31,7 @@ The generator runners take `--set full` to run all 32 cases.
 * [`results/ablations/step1_3b_summary.md`](results/ablations/step1_3b_summary.md): run-to-run spread, multi-view vs. single-view, cleaned vs. raw input, generator settings.
 * [`results/figure_task_matrix.md`](results/figure_task_matrix.md): task-by-task Pass / Degraded / Broken tables, what changes the outcome, and which failure modes break which tasks. Per-cell evidence is in [`figure_task_matrix.csv`](results/figure_task_matrix.csv).
 * [`results/figure_task_matrix_full.md`](results/figure_task_matrix_full.md): the same tables for the Pass 2 benchmark (all 12 synthetic scenes with Tripo and Meshy so far), plus the same field drawn in two encodings and cluttered vs. clean inputs. Per-cell evidence is in [`figure_task_matrix_full.csv`](results/figure_task_matrix_full.csv).
+* [`results/geometry_secondary_full.md`](results/geometry_secondary_full.md): the classic shape scores (Chamfer distance and F-score, after ICP and in the evaluation's pose) next to this benchmark's metrics and the task outcomes, with a calibration on copies of the ground truth whose task impact is known (pose error, relief, depth mirror, thickened tubes, convex hull). Per-run scores are in [`geometry_secondary_full.csv`](results/geometry_secondary_full.csv); the pilot runs, including the Step 1.3b variants, are in [`geometry_secondary.md`](results/geometry_secondary.md).
 * [`results/similarity_eval_full.md`](results/similarity_eval_full.md): how well DINOv2, SigLIP 2 and their weighted mix find figures with the same encoding, the same 2D/3D type or from a flow paper. Scores are P@5 and mAP against chance, broken down by label, 2D/3D and venue, with a sweep of the mixing weight. The 1,000-figure pilot is in [`similarity_eval_pilot.md`](results/similarity_eval_pilot.md).
 * [`results/vis30k_label_audit.json`](results/vis30k_label_audit.json): VIS30K label coverage.
 
@@ -84,6 +85,7 @@ uv run python -m src.eval.summarize_ablations
 uv run python -m src.tasks.task_probes --calibrate
 uv run python -m src.tasks.task_probes
 uv run python -m src.tasks.taxonomy
+uv run python -m src.eval.geometry_secondary
 uv run python -m src.eval.export_gallery
 
 # Pass 2: full VIS30K index (~23 GB), similarity benchmark, real-figure curation
@@ -101,6 +103,7 @@ uv run python -m src.eval.evaluate_3d --set full
 uv run python -m src.tasks.task_probes --set full --calibrate
 uv run python -m src.tasks.task_probes --set full
 uv run python -m src.tasks.taxonomy --set full
+uv run python -m src.eval.geometry_secondary --set full
 ```
 
 Each runner's docstring lists its options for seeds, multi-view input and output folders used by the Step 1.3b experiments.
